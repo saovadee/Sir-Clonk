@@ -35,17 +35,17 @@ const FILL=[{x:4700,end:5400,top:['oak','apple','bush'],low:['flowers','tall','t
 {let q=5;const R=()=>(q=q*16807%2147483647)/2147483647;for(const z of FILL){let n=0;
  for(let x=z.x+130;x<z.end-60;x+=(z.gap||170)+R()*(z.gap?70:110))SCENERY.push([z.top[n++%z.top.length],Math.round(x),Math.round(234+R()*28)]);
  for(let x=z.x+60;x<z.end-60;x+=230+R()*170)SCENERY.push([z.low[n++%z.low.length],Math.round(x),Math.round(642+R()*24)])}}
-const G='grubnik',B='blorp',K='bonyparte',V='baron',W='gristle',U='digby',N='king',HK='honk',SN='snail',BK='bark',WB='wobble',RK='rocky',FZ='fizz',FK='frank',CK='cake',BH='bull',CC='clank',BO='bomb',HY='hydra',LAST=[BH,CC,BO,HY],isLast=e=>LAST.includes(e.kind),big=e=>e.kind==N||e.kind==BK||e.kind==WB||e.kind==CK,HP={bull:7,clank:6,bomb:4,hydra:8,king:60,cake:84,rocky:7,fizz:5,frank:5,wobble:36,bark:60,snail:6,honk:5,digby:6,gristle:6,grubnik:6,blorp:4,bonyparte:5,baron:4};
+const G='grubnik',B='blorp',K='bonyparte',V='baron',W='gristle',U='digby',N='king',HK='honk',SN='snail',BK='bark',WB='wobble',RK='rocky',FZ='fizz',FK='frank',CK='cake',BH='bull',CC='clank',BO='bomb',HY='hydra',LAST=[BH,CC,BO,HY],isLast=e=>LAST.includes(e.kind),big=e=>e.kind==N||e.kind==BK||e.kind==WB||e.kind==CK,HP={bull:7,clank:6,bomb:4,hydra:8,king:60,cake:66,rocky:7,fizz:5,frank:5,wobble:36,bark:60,snail:6,honk:5,digby:6,gristle:6,grubnik:6,blorp:4,bonyparte:5,baron:4};
 // [who, side he comes from, depth, colour]
 const WAVES=[
  // stage 1: goblins, slimes and the goose
- {at:420,foes:[[G,1,420,'green']]},{at:950,foes:[[B,1,360,'green'],[B,-1,560,'blue']]},{at:1480,foes:[[HK,1,450,'white']]},{at:2010,foes:[[SN,1,450,'blue']]},{at:2540,foes:[[G,1,330,'red'],[SN,-1,500,'rose']]},{at:3070,foes:[[HK,1,340,'grey'],[B,-1,520,'pink']]},{at:3600,foes:[[G,1,330,'gold'],[HK,-1,460,'black'],[SN,1,540,'mint']]},
+ {at:420,foes:[[G,1,420,'green']]},{at:950,foes:[[B,1,360,'green'],[B,-1,560,'blue']]},{at:1480,foes:[[HK,1,450,'white'],[G,-1,540,'green']]},{at:2010,foes:[[SN,1,450,'blue'],[B,-1,370,'blue']]},{at:2540,foes:[[G,1,330,'red'],[SN,-1,500,'rose'],[G,1,570,'green']]},{at:3070,foes:[[HK,1,340,'grey'],[B,-1,520,'pink'],[HK,1,590,'white']]},{at:3600,foes:[[G,1,330,'gold'],[HK,-1,460,'black'],[SN,1,540,'mint'],[G,-1,600,'red']]},
  {at:4110,foes:[[WB,1,440]]}, // Big Wobbleton falls out of nowhere
  // stage 2: the skeleton, the bat and the witch
- {at:5800,foes:[[K,1,450,'blue']]},{at:6450,foes:[[V,1,400,'brown'],[V,-1,540,'grey']]},{at:7100,foes:[[W,1,450,'raspberry']]},{at:7750,foes:[[K,1,340,'green'],[V,-1,520,'white']]},{at:8350,foes:[[W,1,450,'teal'],[V,-1,360,'plum']]},{at:8950,foes:[[K,1,330,'red'],[W,1,560,'plum'],[V,-1,430,'grey']]},
+ {at:5800,foes:[[K,1,450,'blue'],[V,-1,540,'brown']]},{at:6450,foes:[[V,1,400,'brown'],[V,-1,540,'grey'],[K,1,590,'blue']]},{at:7100,foes:[[W,1,450,'raspberry'],[K,-1,560,'green']]},{at:7750,foes:[[K,1,340,'green'],[V,-1,520,'white'],[V,1,590,'brown']]},{at:8350,foes:[[W,1,450,'teal'],[V,-1,360,'plum'],[K,1,580,'blue']]},{at:8950,foes:[[K,1,330,'red'],[W,1,560,'plum'],[V,-1,430,'grey']]},
  {at:9610,foes:[[BK,1,400]]}, // Old Grumbark, asleep by the road
  // stage 3: the bat, the mole and the skeleton, then King Nom
- {at:11350,foes:[[U,1,450,'brown']]},{at:12100,foes:[[V,1,360,'plum'],[V,-1,540,'white']]},{at:12850,foes:[[K,1,340,'purple'],[U,-1,560,'blue']]},{at:13650,foes:[[U,1,380,'sand'],[V,-1,520,'brown'],[K,1,590,'green']]},{at:14450,foes:[[K,1,330,'red'],[U,-1,450,'brown'],[V,1,560,'plum'],[U,1,600,'blue']]},{at:15610,foes:[[N,1,450]]},
+ {at:11350,foes:[[U,1,450,'brown'],[V,-1,360,'plum']]},{at:12100,foes:[[V,1,360,'plum'],[V,-1,540,'white'],[U,1,590,'sand']]},{at:12850,foes:[[K,1,340,'purple'],[U,-1,560,'blue'],[V,1,450,'white']]},{at:13650,foes:[[U,1,380,'sand'],[V,-1,520,'brown'],[K,1,590,'green'],[K,-1,350,'purple']]},{at:14450,foes:[[K,1,330,'red'],[U,-1,450,'brown'],[V,1,560,'plum'],[V,-1,600,'white']]},{at:15610,foes:[[N,1,450]]},
  // stage 4: the banquet. Everybody here is made of lunch
  {at:17350,foes:[[RK,1,450,'milk']]},{at:18000,foes:[[FZ,1,400,'cherry'],[RK,-1,540,'milk']]},{at:18650,foes:[[FK,1,460,'classic'],[FK,-1,560,'veggie']]},{at:19300,foes:[[RK,1,350,'mint'],[FZ,-1,540,'lime'],[FZ,1,580,'cherry']]},{at:19950,foes:[[FK,1,340,'hot'],[FZ,1,560,'cola'],[FK,-1,450,'classic']]},{at:20600,foes:[[RK,1,340,'white'],[FK,-1,470,'veggie'],[FZ,1,590,'cherry'],[RK,-1,560,'milk']]},
  {at:21310,foes:[[CK,1,450]]}];
@@ -189,6 +189,8 @@ function heroStep(dt){const h=S.hero;if(h.eaten>0){if(keys.hit||keys.roll){h.mas
  h.x+=h.vx*dt;h.vx*=Math.exp(-7*dt);block(h);const mg=h.ride?125:60;h.x=clamp(h.x,S.cam+mg,S.cam+VW-mg);
  horseStep(dt)}
 
+// how quickly enemies are ready for the next attack, and how many may attack at once, stage by stage
+const ZEAL=[2.6,1.5,1.8,1.9,1],PAIRS=[2,2,2,2,1];
 const BUSY=new Set(['attack','belly_flop','club','throw','headless','swipe','pop','hiss','charge','honk','lay','smack','drop','windup','dive','pour','duck','spin','toss','wait','stomp','duel','shake','launch','rocket','crouch','front','dash','paw','hook','tuck','roll','tick','bite','spit','draw']);
 // Bonyparte's head in flight: out, then back to him like a boomerang
 function skullStep(e,dt){const k=e.skull,h=S.hero;k.t+=dt;k.spin+=k.dir*dt*(k.sent?22:13);
@@ -715,8 +717,8 @@ function drawBite(e){const A=ART.actors[FK],N=ART.frame,L=e.bite.at,I=img[FK+'_'
  for(let x=-2;x<L+2;x+=42.5){const w=Math.min(42.5,L+3-x);g.drawImage(I,161,row('mid'),w*.965,N,x,-A.ay,w+.7,N)}
  g.drawImage(I,(T%4)*N,row('rear'),161,N,-A.ax,-A.ay,161,N);const f=e.t2<.15?T%2:2+T%2;g.drawImage(I,f*N+159,row('front'),N-159,N,L-1,-A.ay,N-159,N);g.restore()}
 // ---- Queen Victoria Sponge ----
-// Three tiers, 28 health each. She feels little until her candles go out, and that happens when she has blown or jumped too hard
-const TIER=28,isOut=e=>e.anim.startsWith('out');
+// Three tiers, 22 health each. She feels little until her candles go out, and that happens when she has blown or jumped too hard
+const TIER=22,isOut=e=>e.anim.startsWith('out');
 function hurtCake(e,d,dir,a){const h=S.hero,out=isOut(e);if(e.enter||e.dead||e.anim.startsWith('lose')||(e.flash>0&&!a?.nut&&(!a||a.magic)))return;
  if(a?.magic){const m=S.spell,left=POINTS[m?.k]-(m?.king||0);if(m?.k=='ghosts')d=3;d=Math.min(d,left||0);if(!(d>0))return;m.king=(m.king||0)+d}
  else if(!a||a==RAM){if(e.ram>S.time)return;e.ram=S.time+.8;d=2;h.vx=-h.dir*760;float(e.x,e.y-430,'How rude!')}
@@ -725,10 +727,10 @@ function hurtCake(e,d,dir,a){const h=S.hero,out=isOut(e);if(e.enter||e.dead||e.a
  for(let i=0;i<4;i++)S.fx.push({x:e.x+rnd(-80,80),y:e.y-rnd(50,top*.6),vx:rnd(-160,160),vy:-rnd(30,150),r:rnd(4,10),t:0,life:.6,c:['#ff9ec4','#f8d27f','#fff7ee','#e0344f'][i]});
  const low=(e.n-1)*TIER;
  if(e.hp<=low){S.feast=S.feast.filter(t=>t.k!='flame'&&t.k!='bomb');S.quakes=[];
-  if(e.n>1){e.hp=low;e.n--;e.busy=true;e.cool=.6;e.plan=null;S.score+=600;restart(e,'lose'+e.n);sfx.split();rumble(1,400);const s=e.x>S.cam+VW/2?-1:1;if(e.n==2)drop('loot_slice',e.x+s*190,e.y+20);coins(3,e.x+s*190,e.y+10);if(e.n==1)e.rage=true}
+  if(e.n>1){e.hp=low;e.n--;e.busy=true;e.cool=.6;e.plan=null;S.score+=600;restart(e,'lose'+e.n);sfx.split();rumble(1,400);const s=e.x>S.cam+VW/2?-1:1;drop(e.n==2?'loot_slice':'loot_drumstick',e.x+s*190,e.y+20);coins(3,e.x+s*190,e.y+10);if(e.n==1)e.rage=true}
   else{e.hp=0;e.dead=e.busy=true;S.score+=2500;restart(e,'beaten');sfx.beaten();S.shake=.4;rumble(1,500)}}
  else if(!e.busy&&a?.heavy&&!a.magic&&!(e.firm>S.time)){e.firm=S.time+5;e.busy=true;e.t2=0;restart(e,'hit'+e.n)}}
-function cakeStep(e,dt){e.n??=3;const h=S.hero,go=(n,r=1)=>{e.busy=true;e.struck=false;e.t2=0;restart(e,n+e.n,r)},q=[0,1.75,1.5,1.3][e.n],dx=h.x-e.x,ax=Math.abs(dx),dy=h.y-e.y,ay=Math.abs(dy);
+function cakeStep(e,dt){e.n??=3;const h=S.hero,go=(n,r=1)=>{e.busy=true;e.struck=false;e.t2=0;restart(e,n+e.n,r)},q=[0,1.45,1.3,1.15][e.n],dx=h.x-e.x,ax=Math.abs(dx),dy=h.y-e.y,ay=Math.abs(dy);
  e.flash=Math.max(0,e.flash-dt);if(e.zap>0)e.zap-=dt;if(e.soot>0)e.soot-=dt;
  if(e.dead){e.t2=(e.t2||0)+dt;tick(e,dt,f=>{if(e.anim=='beaten'&&f==4){sfx.splat();S.shake=.2}if(e.anim=='sorry'&&f==0)sfx.sob()});
   if(e.anim=='beaten'&&e.done){restart(e,'sorry');e.t2=0;float(e.x,e.y-270,'Oh, crumbs…')}
@@ -737,7 +739,7 @@ function cakeStep(e,dt){e.n??=3;const h=S.hero,go=(n,r=1)=>{e.busy=true;e.struck
  if(S.mode!='play'){if(e.anim!='idle'+e.n)play(e,'idle'+e.n);e.busy=false;tick(e,dt);return}
  if(!rolling(h)&&!h.ride&&ax<(e.n>1?88:58)&&ay<24)h.x=clamp(h.x+(dx<0?-1:1)*260*dt,S.cam+40,S.cam+VW-40);
  const wall=()=>{e.x=clamp(e.x,S.cam+140,S.cam+VW-140);e.y=clamp(e.y,TOP+45,BOTTOM-15)},puffed=t=>{go('out');e.hold=t;sfx.lose&&sfx.poof();float(e.x,e.y-[0,290,370,460][e.n],'Candles out!')};
- if(e.n<3&&!isOut(e)&&!/lose|fire|relight/.test(e.anim)&&!S.spell&&(e.drip=(e.drip??1)-dt)<=0){e.drip=e.n>1?1.9:1;S.feast.push({k:'flame',from:e,z:0,t:0,x:clamp(h.x+(h.gx||0)*.4,S.cam+40,S.cam+VW-40),y:clamp(h.y+(h.gy||0)*.4,TOP+8,BOTTOM-4)})}
+ if(e.n<3&&!isOut(e)&&!/lose|fire|relight/.test(e.anim)&&!S.spell&&(e.drip=(e.drip??1)-dt)<=0){e.drip=e.n>1?2.6:1.7;S.feast.push({k:'flame',from:e,z:0,t:0,x:clamp(h.x+(h.gx||0)*.4,S.cam+40,S.cam+VW-40),y:clamp(h.y+(h.gy||0)*.4,TOP+8,BOTTOM-4)})}
  if(e.busy){e.t2+=dt;const n=e.anim.replace(/\d$/,'');
   if(n=='out'){tick(e,dt);if((e.hold-=dt)<=0){go('relight');sfx.fire()}return}
   if(n=='fire'){tick(e,dt);if((e.next=(e.next||0)-dt)<=0){e.next=[0,.17,.2,.24][e.n];e.lit=(e.lit||0)+1;const aim=e.lit%2;S.feast.push({k:'flame',from:e,z:0,t:0,x:clamp(aim?h.x+(h.gx||0)*.35+rnd(-20,20):S.cam+rnd(60,VW-60),S.cam+40,S.cam+VW-40),y:clamp(aim?h.y+(h.gy||0)*.35:rnd(TOP+30,BOTTOM-10),TOP+8,BOTTOM-4)})}if(e.t2>2.7)puffed(2.6);return}
@@ -765,9 +767,9 @@ function drawCake(n,f,x,y,dir=1,o={}){const a=CAKEART.anims[n],c=CAKEART.cells[a
 function drawQueen(e){drawCake(e.anim,e.f,e.x-S.cam,e.y,e.dir,{f:e.zap>0?(beat()%2?'brightness(0)':'brightness(0) invert(1)'):e.flash>.12?'brightness(1.35)':e.soot>0?`brightness(${1-.5*Math.min(1,e.soot)})`:''})}
 // paper confetti drifts through the hall
 function confetti(c){const col=['#ff5f8a','#4f9bff','#ffd23f','#5fd08a','#b58cf5','#fff'];for(let i=0;i<30;i++){const y=(i*97+S.time*(46+i%5*13))%820-50,x=((i*263+Math.sin(S.time*1.3+i)*34-c*1.12)%(VW+120)+VW+120)%(VW+120)-60,a=Math.sin(S.time*(2+i%3)+i);g.save();g.translate(x,y);g.rotate(i+S.time*.8);g.scale(1,Math.max(.15,Math.abs(a)));g.fillStyle=col[i%6];g.fillRect(-6,-4,12,8);g.restore()}}
-function foeStep(e,dt){if(e.kind==N)return kingStep(e,dt);if(e.kind==BK)return barkStep(e,dt);if(e.kind==WB)return wobbleStep(e,dt);if(e.kind==CK)return cakeStep(e,dt);const h=S.hero,dx=h.x-e.x,dy=h.y-e.y,ax=Math.abs(dx),ay=Math.abs(dy);e.flash=Math.max(0,e.flash-dt);if(e.zap>0)e.zap-=dt;if(e.soot>0){e.soot-=dt;if(Math.random()<dt*7)S.fx.push({x:e.x+rnd(-20,20),y:e.y-70*e.scale,vx:rnd(-12,12),vy:-70,r:rnd(4,8),t:0,life:.5,c:'#fff'})}e.cool=Math.max(0,(e.cool||0)-dt);e.x+=e.vx*dt;e.vx*=Math.exp(-7*dt);
+function foeStep(e,dt){if(e.kind==N)return kingStep(e,dt);if(e.kind==BK)return barkStep(e,dt);if(e.kind==WB)return wobbleStep(e,dt);if(e.kind==CK)return cakeStep(e,dt);const h=S.hero,dx=h.x-e.x,dy=h.y-e.y,ax=Math.abs(dx),ay=Math.abs(dy);e.flash=Math.max(0,e.flash-dt);if(e.zap>0)e.zap-=dt;if(e.soot>0){e.soot-=dt;if(Math.random()<dt*7)S.fx.push({x:e.x+rnd(-20,20),y:e.y-70*e.scale,vx:rnd(-12,12),vy:-70,r:rnd(4,8),t:0,life:.5,c:'#fff'})}e.cool=Math.max(0,(e.cool||0)-dt*ZEAL[S.stage]);e.x+=e.vx*dt;e.vx*=Math.exp(-7*dt);
  if(!e.fly&&(e.kind!=V||e.down||e.dead)&&(e.vz||e.z>0)){e.vz-=1500*dt;e.z+=e.vz*dt;if(e.z<=0){e.z=0;e.vz=0;puff(e.x,e.y,3)}}
- const slime=e.kind=='blorp',calm=S.mode!='play',free=!S.foes.some(o=>o!==e&&!o.dead&&BUSY.has(o.anim)); // they take turns
+ const slime=e.kind=='blorp',calm=S.mode!='play',free=S.foes.filter(o=>o!==e&&!o.dead&&BUSY.has(o.anim)).length<PAIRS[S.stage]; // they take turns
  if(e.dead){tick(e,dt);if(e.done)e.gone=(e.gone||0)+dt;return}
  // no hitting from outside the screen, where the hero can't reach: they walk in, and then they stay in
  if(S.lock!==null&&e.kind!=V&&!e.whirl){const lo=S.lock+45,hi=S.lock+VW-45;if(e.x>=lo&&e.x<=hi)e.seen=true;else if(e.seen)e.x=clamp(e.x,lo,hi);else e.x+=(e.x<lo?1:-1)*90*dt}
