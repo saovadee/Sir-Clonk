@@ -3,8 +3,8 @@
 {
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),VH=720,WORLD=22600,ARENA=26800,TOP=205,BOTTOM=690,INK='#2a2142';
 let VW=1280,NOTCH=0,tone=-1;
-const F=ART.frame,img={},imgP={},names=['clonk','clonk_lance','clonk_mace','grubnik','blorp','bonyparte','baron','gristle','digby','honk','snail','splinter','props','ground','ground_night','ground_cave','spells','king_art','king_red','bark_art','bark_red','wobble_art','wobble_red','rocky','fizz','frank','ground_castle','cake_art','ground_arena','bull','clank','bomb','hydra'],
- COLORS=['grubnik_red','grubnik_blue','grubnik_gold','blorp_blue','blorp_pink','blorp_orange','blorp_purple','bonyparte_red','bonyparte_green','bonyparte_purple','baron_grey','baron_white','baron_plum','gristle_teal','gristle_plum','digby_blue','digby_sand','honk_grey','honk_black','snail_rose','snail_mint','rocky_white','rocky_mint','fizz_lime','fizz_cola','frank_hot','frank_veggie','bull_night','bull_berry','clank_gold','clank_rust','bomb_cherry','bomb_party','hydra_sea','hydra_dusk']; // same moves, other colours: enemy-colors.json
+const F=ART.frame,img={},imgP={},names=['clonk','clonk_lance','clonk_mace','grubnik','blorp','bonyparte','baron','gristle','digby','honk','snail','splinter','props','ground','ground_night','ground_cave','spells','king_art','king_red','bark_art','bark_red','wobble_art','wobble_red','rocky','fizz','frank','ground_castle','cake_art','ground_arena','bull','clank','bomb','hydra','mud'],
+ COLORS=['grubnik_red','grubnik_blue','grubnik_gold','blorp_blue','blorp_pink','blorp_orange','blorp_purple','bonyparte_red','bonyparte_green','bonyparte_purple','baron_grey','baron_white','baron_plum','gristle_teal','gristle_plum','digby_blue','digby_sand','honk_grey','honk_black','snail_rose','snail_mint','rocky_white','rocky_mint','fizz_lime','fizz_cola','frank_hot','frank_veggie','bull_night','bull_berry','clank_gold','clank_rust','bomb_cherry','bomb_party','hydra_sea','hydra_dusk','mud_moss','mud_clay']; // same moves, other colours: enemy-colors.json
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a);
 
 // ---- sound: see sound.js ----
@@ -35,7 +35,7 @@ const FILL=[{x:4700,end:5400,top:['oak','apple','bush'],low:['flowers','tall','t
 {let q=5;const R=()=>(q=q*16807%2147483647)/2147483647;for(const z of FILL){let n=0;
  for(let x=z.x+130;x<z.end-60;x+=(z.gap||170)+R()*(z.gap?70:110))SCENERY.push([z.top[n++%z.top.length],Math.round(x),Math.round(234+R()*28)]);
  for(let x=z.x+60;x<z.end-60;x+=230+R()*170)SCENERY.push([z.low[n++%z.low.length],Math.round(x),Math.round(642+R()*24)])}}
-const G='grubnik',B='blorp',K='bonyparte',V='baron',W='gristle',U='digby',N='king',HK='honk',SN='snail',BK='bark',WB='wobble',RK='rocky',FZ='fizz',FK='frank',CK='cake',BH='bull',CC='clank',BO='bomb',HY='hydra',LAST=[BH,CC,BO,HY],isLast=e=>LAST.includes(e.kind),big=e=>e.kind==N||e.kind==BK||e.kind==WB||e.kind==CK,HP={bull:7,clank:6,bomb:4,hydra:8,king:60,cake:66,rocky:7,fizz:5,frank:5,wobble:36,bark:60,snail:6,honk:5,digby:6,gristle:6,grubnik:6,blorp:4,bonyparte:5,baron:4};
+const G='grubnik',B='blorp',K='bonyparte',V='baron',W='gristle',U='digby',N='king',HK='honk',SN='snail',BK='bark',WB='wobble',RK='rocky',FZ='fizz',FK='frank',CK='cake',BH='bull',CC='clank',BO='bomb',HY='hydra',MD='mud',LAST=[BH,CC,BO,HY,MD],isLast=e=>LAST.includes(e.kind),big=e=>e.kind==N||e.kind==BK||e.kind==WB||e.kind==CK,HP={bull:7,clank:6,bomb:4,hydra:8,mud:8,king:60,cake:66,rocky:7,fizz:5,frank:5,wobble:36,bark:60,snail:6,honk:5,digby:6,gristle:6,grubnik:6,blorp:4,bonyparte:5,baron:4};
 // [who, side he comes from, depth, colour]
 const WAVES=[
  // stage 1: goblins, slimes and the goose
@@ -45,7 +45,7 @@ const WAVES=[
  {at:5800,foes:[[K,1,450,'blue'],[V,-1,540,'brown']]},{at:6450,foes:[[V,1,400,'brown'],[V,-1,540,'grey'],[K,1,590,'blue']]},{at:7100,foes:[[W,1,450,'raspberry'],[K,-1,560,'green']]},{at:7750,foes:[[K,1,340,'green'],[V,-1,520,'white'],[V,1,590,'brown']]},{at:8350,foes:[[W,1,450,'teal'],[V,-1,360,'plum'],[K,1,580,'blue']]},{at:8950,foes:[[K,1,330,'red'],[W,1,560,'plum'],[V,-1,430,'grey']]},
  {at:9610,foes:[[BK,1,400]]}, // Old Grumbark, asleep by the road
  // stage 3: the bat, the mole and the skeleton, then King Nom
- {at:11350,foes:[[U,1,450,'brown'],[V,-1,360,'plum']]},{at:12100,foes:[[V,1,360,'plum'],[V,-1,540,'white'],[U,1,590,'sand']]},{at:12850,foes:[[K,1,340,'purple'],[U,-1,560,'blue'],[V,1,450,'white']]},{at:13650,foes:[[U,1,380,'sand'],[V,-1,520,'brown'],[K,1,590,'green'],[K,-1,350,'purple']]},{at:14450,foes:[[K,1,330,'red'],[U,-1,450,'brown'],[V,1,560,'plum'],[V,-1,600,'white']]},{at:15610,foes:[[N,1,450]]},
+ {at:11350,foes:[[U,1,450,'brown'],[V,-1,360,'plum']]},{at:12100,foes:[[V,1,360,'plum'],[V,-1,540,'white'],[U,1,590,'sand']]},{at:12850,foes:[[MD,1,450,'mud'],[V,-1,360,'white']]},{at:13650,foes:[[U,1,380,'sand'],[V,-1,520,'brown'],[K,1,590,'green'],[MD,-1,430,'mud']]},{at:14450,foes:[[K,1,330,'red'],[MD,-1,450,'clay'],[V,1,560,'plum'],[V,-1,600,'white']]},{at:15610,foes:[[N,1,450]]},
  // stage 4: the banquet. Everybody here is made of lunch
  {at:17350,foes:[[RK,1,450,'milk']]},{at:18000,foes:[[FZ,1,400,'cherry'],[RK,-1,540,'milk']]},{at:18650,foes:[[FK,1,460,'classic'],[FK,-1,560,'veggie']]},{at:19300,foes:[[RK,1,350,'mint'],[FZ,-1,540,'lime'],[FZ,1,580,'cherry']]},{at:19950,foes:[[FK,1,340,'hot'],[FZ,1,560,'cola'],[FK,-1,450,'classic']]},{at:20600,foes:[[RK,1,340,'white'],[FK,-1,470,'veggie'],[FZ,1,590,'cherry'],[RK,-1,560,'milk']]},
  {at:21310,foes:[[CK,1,450]]}];
@@ -126,7 +126,8 @@ function hurtFoe(e,d,dir,a){if(e.kind==N)return hurtKing(e,d,dir,a);if(e.kind==B
   if(tip)e.clonks=0;if(low){d*=2;e.low=true}else e.low=false}
  else if(e.kind==RK&&(e.anim=='guard'||e.anim=='block')&&a&&!a.heavy&&!a.magic){e.flash=.1;e.vx=dir*50;S.stop=.04;stars(e.x,e.y-100);float(e.x+rnd(-30,30),e.y-240,'Thunk!');sfx.bonk();rumble(.3,70);restart(e,'block');return}
  else if(e.kind==CC&&['guard','block','spin','draw'].includes(e.anim)&&a&&!a.heavy&&!a.magic){e.flash=.1;S.stop=.04;stars(e.x,e.y-100);float(e.x+rnd(-30,30),e.y-240,'Clang!');sfx.bonk();rumble(.3,70);if(e.anim=='guard'||e.anim=='block'){e.vx=dir*50;restart(e,'block')}return}
- else if(isLast(e)){e.low=['trip','stuck','collapse','pieces','dud','tie','knot'].includes(e.anim);if(e.low)d*=2}
+ else if(e.kind==MD&&(['sink','lurk'].includes(e.anim)||e.anim=='rise'&&e.f<3)&&!a?.magic){if(a&&!(e.tip>S.time)){e.tip=S.time+2;float(e.x,e.y-110,'Only a puddle!');sfx.splat();puff(e.x,e.y,3)}return} // nothing to hit while he is flat
+ else if(isLast(e)){e.low=['crisp','dried','trip','stuck','collapse','pieces','dud','tie','knot'].includes(e.anim);if(e.low)d*=2}
  else if(e.kind==RK||e.kind==FZ||e.kind==FK){e.low=['crumble','pile','flat','knot'].includes(e.anim);if(e.low)d*=2}
  if(e.loaf){e.loaf=false;drop('sandwich',e.x,e.y+14);float(e.x,e.y-280,'She dropped it!')}if(e.skull){puff(e.skull.x,e.skull.y-110,6);e.skull=null}e.hp-=d;if(e.kind==V){e.fell=e.z>30;e.down=true;e.plan=null}e.flash=.22;e.vx=dir*(a?.push||(e.hp>0?230:330));if(a?.lift)e.vz=a.lift;S.shake=a?.heavy?.2:.1;if(!a?.magic)S.stop=a?.heavy?.09:.045;
  S.combo++;S.comboT=1.6;S.score+=(S.combo-1)*10;if(a?.heavy)float(e.x,e.y-190,'Clonk!');stars(e.x,e.y-(e.kind=='blorp'?55*e.scale:105)-(e.kind==V?e.z:0));e.kind=='blorp'?sfx.squish():e.kind==K?sfx.bones():e.kind==V?sfx.squeak():e.kind==HK?sfx.quack():sfx.pot();if(a?.heavy)sfx.heavy();S.score+=50;e.busy=true;e.cool=rnd(.5,1.1);e.struck=true;
@@ -159,7 +160,7 @@ function swing(h){const a=MOVES[h.anim]; // the sword lands: everything in reach
  for(const t of S.soups)if(!t.sent&&t.z<230&&near(t.x,t.y,a.reach)){t.sent=true;t.t=0;S.score+=150;S.stop=.07;stars(t.x,t.y-t.z);float(t.x,t.y-t.z-60,'Return to sender!');sfx.bonk();rumble(.5,120)}
  for(const t of S.eggs)if(!t.sent&&t.z<70&&near(t.x,t.y,a.reach)){t.sent=true;t.t=0;t.dir=h.dir;S.score+=150;S.stop=.05;stars(t.x,t.y-40);float(t.x,t.y-90,'Return to sender!');sfx.bonk();rumble(.5,120)}
  for(const t of S.acorns)if(!t.sent&&t.z<200&&near(t.x,t.y,a.reach)){t.sent=true;t.t=0;S.score+=150;S.stop=.05;stars(t.x,t.y-t.z);float(t.x,t.y-t.z-60,'Return to sender!');sfx.bonk();rumble(.5,120)}
- for(const t of S.feast)if(!t.sent&&['fist','helm','bubble','crown','ice','bomb'].includes(t.k)&&t.z<200&&near(t.x,t.y,a.reach)){t.sent=t.back=true;t.st=S.time;S.score+=150;S.stop=.06;stars(t.x,t.y-t.z-20);float(t.x,t.y-t.z-80,'Return to sender!');sfx.bonk();rumble(.5,120)}
+ for(const t of S.feast)if(!t.sent&&['fist','helm','bubble','crown','ice','bomb','pie'].includes(t.k)&&t.z<200&&near(t.x,t.y,a.reach)){t.sent=t.back=true;t.st=S.time;S.score+=150;S.stop=.06;stars(t.x,t.y-t.z-20);float(t.x,t.y-t.z-80,'Return to sender!');sfx.bonk();rumble(.5,120)}
  for(const c of S.chests)if(near(c.x,c.y,210))hitChest(c,a.d*might());
  if(a.heavy){puff(h.x+h.dir*170,h.y,6);S.shake=Math.max(S.shake,.08)}}
 
@@ -203,7 +204,7 @@ function heroStep(dt){const h=S.hero;if(h.eaten>0){if(keys.hit||keys.roll){h.mas
 
 // how quickly enemies are ready for the next attack, and how many may attack at once, stage by stage
 const ZEAL=[2.6,1.5,1.8,1.9,1],PAIRS=[2,2,2,2,1];
-const BUSY=new Set(['attack','belly_flop','club','throw','headless','swipe','pop','hiss','charge','honk','lay','smack','drop','windup','dive','pour','duck','spin','toss','wait','stomp','duel','shake','launch','rocket','crouch','front','dash','paw','hook','tuck','roll','tick','bite','spit','draw']);
+const BUSY=new Set(['attack','belly_flop','club','throw','headless','swipe','pop','hiss','charge','honk','lay','smack','drop','windup','dive','pour','duck','spin','toss','wait','stomp','duel','shake','launch','rocket','crouch','front','dash','paw','hook','tuck','roll','tick','bite','spit','draw','sink','lurk','rise','slam']);
 // Bonyparte's head in flight: out, then back to him like a boomerang
 function skullStep(e,dt){const k=e.skull,h=S.hero;k.t+=dt;k.spin+=k.dir*dt*(k.sent?22:13);
  if(!k.back){k.x+=k.dir*540*dt;if(k.t>.85||k.x<S.cam+30||k.x>S.cam+VW-30)k.back=true}
@@ -545,8 +546,8 @@ function win(){const h=S.hero;beaten=true;try{localStorage.setItem('clonk-queen'
 // ---- the last stand: survive as long as you can ----
 // Everybody turns up in random order, more of them all the time, and now and then a boss. S.surv holds the clock and the count
 const CROWD=[G,B,K,V,W,U,HK,SN,RK,FZ,FK,...LAST],BOSSES=[[WB,'Big Wobbleton'],[BK,'Old Grumbark'],[N,'King Nom'],[CK,'Queen Victoria Sponge']],
- HUES={grubnik:['green','red','blue','gold'],blorp:['green','blue','pink','orange','purple'],bonyparte:['blue','red','green','purple'],baron:['brown','grey','white','plum'],gristle:['raspberry','teal','plum'],digby:['brown','blue','sand'],honk:['white','grey','black'],snail:['blue','rose','mint'],rocky:['milk','white','mint'],fizz:['cherry','lime','cola'],frank:['classic','hot','veggie'],bull:['brown','night','berry'],clank:['plum','gold','rust'],bomb:['coal','cherry','party'],hydra:['swamp','sea','dusk']},
- some=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n),AWAY=new Set(LITE?[...some([RK,FZ,FK,W],3),...some([K,V,U,HK,SN],2)]:[]), // a phone has no room for all the pictures: five of the older ones stay at home, others each time the game is opened
+ HUES={grubnik:['green','red','blue','gold'],blorp:['green','blue','pink','orange','purple'],bonyparte:['blue','red','green','purple'],baron:['brown','grey','white','plum'],gristle:['raspberry','teal','plum'],digby:['brown','blue','sand'],honk:['white','grey','black'],snail:['blue','rose','mint'],rocky:['milk','white','mint'],fizz:['cherry','lime','cola'],frank:['classic','hot','veggie'],bull:['brown','night','berry'],clank:['plum','gold','rust'],bomb:['coal','cherry','party'],hydra:['swamp','sea','dusk'],mud:['mud','moss','clay']},
+ some=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n),AWAY=new Set(LITE?[...some([RK,FZ,FK,W],3),...some([K,V,U,HK,SN],3)]:[]), // a phone has no room for all the pictures: six of the older ones stay at home, others each time the game is opened
  pick=l=>l[Math.floor(Math.random()*l.length)],clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 let record=0,beaten=false;try{record=+localStorage.getItem('clonk-survival')||0;beaten=localStorage.getItem('clonk-queen')=='beaten'}catch{} // beaten: the Queen, which puts Survival mode on the menu
 function warn(big,small,life,mid){S.warn={big,small,life,mid,t:0};sfx.alarm();rumble(.5,300)}
@@ -599,6 +600,8 @@ function feastStep(dt){const h=S.hero;
   else if(t.k=='bubble'){const a=h.x-t.x,b=h.y-t.y,d=Math.hypot(a,b)||1,v=145*dt;t.x+=a/d*Math.min(d,v);t.y+=b/d*Math.min(d,v*.8);t.z=58+12*Math.sin(t.t*4);if(t.t>4.2||near2(t,40,22)){if(t.t<=4.2)hurtHero(1,t.x-h.dir);t.k='pop';t.t=0;sfx.bloop()}}
   else if(t.k=='pop'){if(t.t>.18)t.gone=true}
   else if(t.k=='wafer'){if(was<.75&&t.t>=.75){sfx.stab();puff(t.x,t.y,3);if(near2(t,46,26))hurtHero(1,t.x-h.dir)}if(was<1.75&&t.t>=1.75){sfx.broken();puff(t.x,t.y-20,3)}if(t.t>2.1)t.gone=true}
+  else if(t.k=='splat'){if(t.t>.27)t.gone=true}
+  else if(t.k=='pie'){t.vz-=980*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;t.z+=t.vz*dt;const at=t.vz<0&&t.z<100&&near2(t,44,26);if(at)hurtHero(1,t.x-h.dir);if(at||t.z<=0){t.k='splat';t.t=0;t.z=0;sfx.splat()}}
   else if(t.k=='crown'){t.x+=t.dir*760*dt;if(!t.hit&&near2(t,50,28)){t.hit=true;hurtHero(1,t.x-t.dir*20)}if(t.x<S.cam-90||t.x>S.cam+VW+90)t.gone=true}
   else if(t.k=='ice'||t.k=='drop'||t.k=='bomb'&&!t.down){t.vz-=980*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;t.z+=t.vz*dt;
    if(t.k=='ice'&&t.vz<0&&t.z<100&&near2(t,44,26)&&!h.ride){t.z=0;hurtHero(1,t.x-h.dir)}
@@ -660,7 +663,9 @@ function feastFoe(e,dt,dx,dy,ax,ay,calm,free){const h=S.hero,go=(n,r=1)=>{e.busy
  const far=e.kind==RK?300:e.kind==FZ?(e.lane>0?170:330):300,v=!on?150:e.kind==RK?72:e.kind==FZ?105:135,mx=clamp(h.x-e.dir*far,S.cam+80,S.cam+VW-80)-e.x,my=h.y+(ax>420?(e.lane||0):0)-e.y,d=Math.hypot(mx,my);
  if(d>18){e.x+=mx/d*Math.min(d,v*dt);e.y+=my/d*Math.min(d,v*.75*dt);play(e,'walk',on?1:1.5)}else play(e,'idle');tick(e,dt)}
 // The four of The Last Stand. Each has one strong attack that leaves him helpless when it misses
-function lastHit(e,dir,a){const heavy=!!a?.heavy&&!a.magic;e.dir=-dir;if(e.low){e.vx=dir*80;e.busy=true;return}
+function lastHit(e,dir,a){const heavy=!!a?.heavy&&!a.magic;e.dir=-dir;if(e.kind==MD)e.vx*=.45;if(e.low){e.vx=dir*80;e.busy=true;return}
+ // too heavy to be kept in place: a light hit does not stop his slam, and the third hit in a row sends him into the floor
+ if(e.kind==MD&&!a?.magic){if(e.anim=='slam'&&!heavy)return;e.blows=S.time-(e.blowT||-9)<2?(e.blows||0)+1:1;e.blowT=S.time;if(e.blows>2){e.blows=0;e.t2=0;e.struck=false;restart(e,'sink');sfx.squish();return}}
  if(e.fist){e.fist.gone=true;e.fist=null}
  // knock Boomsley away and he goes off somewhere else, among his friends for instance
  if(e.kind==BO&&['tuck','roll','tick'].includes(e.anim)){e.vx=dir*(heavy?2300:1500);if(e.anim!='tick'){restart(e,'tick');e.t2=0}float(e.x,e.y-240,'Return to sender!');return}
@@ -673,7 +678,7 @@ function lastFoe(e,dt,dx,dy,ax,ay,calm,free){const h=S.hero,go=(n,r=1)=>{e.busy=
  if(e.whirl){if(e.anim!='hit')play(e,'hit');tick(e,dt);return}
  if(calm){if(e.anim!='idle')play(e,'idle');e.busy=false;tick(e,dt);return}
  if(e.busy){e.t2=(e.t2||0)+dt;const n=e.anim;
-  if(['stuck','pieces','dud','knot'].includes(n)){tick(e,dt);if((e.hold-=dt)<=0){go({stuck:'free',pieces:'rebuild',dud:'relight',knot:'untie'}[n]);if(n=='pieces')sfx.rebuild()}return}
+  if(['stuck','pieces','dud','knot','dried'].includes(n)){tick(e,dt);if((e.hold-=dt)<=0){go({stuck:'free',pieces:'rebuild',dud:'relight',knot:'untie',dried:'wet'}[n]);if(n=='pieces')sfx.rebuild()}return}
   if(n=='paw'){e.dir=dx<0?-1:1;e.y+=clamp(dy,-70*dt,70*dt);tick(e,dt,f=>{if(f==2)sfx.step()});if(e.t2>.95){go('charge');sfx.charge()}return}
   if(n=='charge'){e.x+=e.dir*(620+(e.max>7?60:0))*dt;e.y+=clamp(dy,-45*dt,45*dt);tick(e,dt,f=>{if(f%3==0)sfx.clop()});if(Math.random()<dt*16)puff(e.x-e.dir*80,e.y,1);if(ax<80&&ay<28)hurt();if(e.struck){go('cheer');return}
    if(ahead<-170||e.t2>1.6||(e.x-S.cam-(e.dir>0?VW-110:110))*e.dir>0){go('trip');e.hold=2.4;sfx.squeal()}return}
@@ -681,20 +686,26 @@ function lastFoe(e,dt,dx,dy,ax,ay,calm,free){const h=S.hero,go=(n,r=1)=>{e.busy=
   if(n=='wait'){tick(e,dt);if(!e.fist||e.t2>3){e.fist=null;rest()}return}
   if(n=='spin'){const v=195*dt;e.x+=clamp(dx,-v,v);e.y+=clamp(dy,-v*.6,v*.6);tick(e,dt,f=>{if(f%4==0)sfx.swing()});if(!e.struck&&ax<118&&ay<30)hurt();if(e.t2>1.8)rest();return}
   if(n=='roll'){const v=440*dt;e.dir=dx<0?-1:1;e.x+=clamp(dx,-v,v);e.y+=clamp(dy,-v*.4,v*.4);tick(e,dt,f=>{if(f%4==0)sfx.hop()});if(ax<62&&ay<26||e.t2>1.5){go('tick');sfx.hiss()}return}
+  if(n=='lurk'){ // a puddle with a boot in it: it follows him, bubbles, and up comes the rest
+   const v=250*dt;e.x+=clamp(dx,-v,v);e.y+=clamp(dy,-v*.65,v*.65);tick(e,dt,f=>{if(f%3==0)sfx.bloop()});if(e.t2>.5&&ax<34&&ay<18||e.t2>2.6){go('rise');sfx.squish()}return}
   if(n=='argue'){tick(e,dt,f=>{if(f%4==0)sfx.squeak()});if(e.t2>1.5)rest();return}
   if(n=='bite'){if(e.f>1&&e.f<7)e.x+=e.dir*105*dt;e.y+=clamp(dy,-40*dt,40*dt)}
   tick(e,dt,f=>{
    if(n=='hook'&&f==2){sfx.swing();if(ahead>-30&&ahead<150&&ay<36)hurt()}
    if(n=='trip'&&f==2){S.shake=.25;rumble(.7,200);sfx.stomp();puff(e.x-60,e.y,6);puff(e.x+60,e.y,6);float(e.x,e.y-240,'Stuck!')}
-   if(n=='toss'&&f==3){e.fist={k:'helm',from:e,x:e.x+e.dir*70,y:e.y,z:80,dir:e.dir,t:0,color:e.color};S.feast.push(e.fist);sfx.throw()}
+   if(n=='toss'&&f==3&&e.kind==CC){e.fist={k:'helm',from:e,x:e.x+e.dir*70,y:e.y,z:80,dir:e.dir,t:0,color:e.color};S.feast.push(e.fist);sfx.throw()}
+   if(n=='rise'&&f==3){S.shake=.25;rumble(.7,200);sfx.stomp();sfx.splat();if(ax<98&&ay<40)hurt()}
+   if(n=='slam'&&f==1)sfx.swing();
+   if(n=='slam'&&f==3){S.shake=.3;rumble(.8,220);sfx.stomp();puff(e.x+e.dir*125,e.y,6);if(ahead>-20&&ahead<175&&ay<38)hurt()}
+   if(n=='toss'&&f==3&&e.kind==MD){toss2('pie',e,clamp(h.x+(h.gx||0)*.35,S.cam+30,S.cam+VW-30),clamp(h.y+(h.gy||0)*.35,TOP+8,BOTTOM-4),.85,{z:150,dx:45});sfx.throw()}
    if(n=='tick'){sfx.tick();if(f==7)sfx.kettle()}
    if(n=='boom'&&f==1){S.shake=.35;rumble(1,300);sfx.egg();sfx.stomp();sfx.splat();puff(e.x-80,e.y,8);puff(e.x+80,e.y,8);if(ax<BLAST[0]&&ay<BLAST[1])hurt();for(const o of [...S.foes])if(o!==e&&!big(o)&&!o.dead&&Math.abs(o.x-e.x)<BLAST[0]+10&&Math.abs(o.y-e.y)<BLAST[1]+6)hurtFoe(o,3,o.x<e.x?-1:1,{push:300,lift:300})}
    if(n=='bite'&&(f==2||f==4||f==6)){sfx.bite();if(!e.struck&&ahead>-20&&ahead<120+f*11&&ay<34)hurt()}
    if(n=='spit'&&f==2){S.feast.push({k:'fire',from:e,x:e.x+e.dir*95,y:e.y,z:60,dir:e.dir,t:0,color:e.color});sfx.fire()}
    if(n=='spit'&&f==4){S.feast.push({k:'bubble',from:e,x:e.x+e.dir*100,y:e.y,z:60,dir:e.dir,t:0,color:e.color});sfx.bloop()}});
-  if(e.done){const next={trip:'stuck',collapse:'pieces',boom:'dud',tie:'knot',tuck:'roll',draw:'spin',tick:'boom'}[n];
+  if(e.done){const next={trip:'stuck',collapse:'pieces',boom:'dud',tie:'knot',tuck:'roll',draw:'spin',tick:'boom',sink:'lurk',crisp:'dried'}[n];
    if(next){const hold=e.hold;go(next);e.hold=n=='boom'?2.3:hold;return}
-   if(n=='toss'){go('wait');return}if(n=='guard'||n=='block'){if(n=='block')go('guard');return}
+   if(n=='toss'&&e.kind==CC){go('wait');return}if(n=='rise'&&!e.struck){go('crisp');e.hold=2.4;sfx.broken();float(e.x,e.y-240,'Dried out!');return}if(n=='guard'||n=='block'){if(n=='block')go('guard');return}
    if(n=='bite'){if(e.struck)go('argue');else{go('tie');e.hold=2.5;sfx.squeak();float(e.x,e.y-240,'Tangled!')}return}
    if(n=='hit'&&e.kind==CC&&e.blows>1){e.blows=0;go('guard');return}
    rest()}
@@ -705,9 +716,10 @@ function lastFoe(e,dt,dx,dy,ax,ay,calm,free){const h=S.hero,go=(n,r=1)=>{e.busy=
   if(e.kind==BH){if(ax<135&&ay<32){go('hook');return}if(ax>170&&ax<720&&ay<70){go('paw');sfx.hiss();return}}
   else if(e.kind==CC){if(ax>150&&ax<600&&ay<30&&r<.7){go('toss');return}if(ax<300&&ay<110){go('draw');sfx.stab();return}}
   else if(e.kind==BO){if(ax<620&&ay<170){go('tuck');return}}
+  else if(e.kind==MD){if(ax<165&&ay<32&&r<.75){go('slam');return}if(ax>200&&ax<640&&r<.45){go('toss');return}if(ax<760){go('sink');sfx.squish();return}}
   else{if(ax<190&&ay<34){go('bite');return}if(ax<720&&ay<60&&r<.8){go('spit');return}if(r>.92){go('argue');return}}
   e.cool=.25}
- const i=LAST.indexOf(e.kind),far=[340,e.lane>0?190:330,240,e.lane>0?165:300][i],v=on?[118,100,140,72][i]:150,mx=clamp(h.x-e.dir*far,S.cam+80,S.cam+VW-80)-e.x,my=h.y+(ax>420?(e.lane||0):0)-e.y,d=Math.hypot(mx,my);
+ const i=LAST.indexOf(e.kind),far=[340,e.lane>0?190:330,240,e.lane>0?165:300,e.lane>0?140:330][i],v=on?[118,100,140,72,74][i]:150,mx=clamp(h.x-e.dir*far,S.cam+80,S.cam+VW-80)-e.x,my=h.y+(ax>420?(e.lane||0):0)-e.y,d=Math.hypot(mx,my);
  if(d>18){e.x+=mx/d*Math.min(d,v*dt);e.y+=my/d*Math.min(d,v*.75*dt);play(e,'walk',on?1:1.5)}else play(e,'idle');tick(e,dt)}
 // one picture out of an enemy's sheet; h: how much of it to draw, from the top (to leave out the shadow on the ground)
 function pose(kind,color,n,f,x,y,o={}){const A=ART.actors[kind],N=ART.frame,m=A.anims[n],H=o.h||N;g.save();g.translate(x,y);if(o.a!=null)g.globalAlpha=o.a;if(o.rot)g.rotate(o.rot);g.scale((o.dir||1)*(o.s||1),o.s||1);g.drawImage(img[kind+'_'+color]||img[kind],(f%m.ms.length)*N,m.row*N,N,H,-A.ax,-A.ay+(o.dy||0),N,H);g.restore()}
@@ -715,6 +727,8 @@ function drawFeast(t,c){const x=t.x-c,q=Math.floor(t.t*14);
  if(t.k=='helm'){shade(x,t.y+3,34,8);pose(CC,t.color,'helm',q,x,t.y-28,{dir:t.dir});return}
  if(t.k=='fire'){shade(x,t.y+3,38,8);pose(HY,t.color,'fire',q,x,t.y-8,{dir:t.dir});return}
  if(t.k=='bubble'||t.k=='pop'){if(!t.sent)shade(x,t.y+3,22,6);pose(HY,t.color,t.k,t.k=='pop'?Math.min(2,Math.floor(t.t*17)):Math.floor(t.t*9),x,t.y-t.z+62);return}
+ if(t.k=='pie'){if(!t.sent)shade(x,t.y+3,24,7);pose(MD,t.color,'pie',q,x,t.y-t.z+50,{dir:t.vx<0?-1:1});return}
+ if(t.k=='splat'){pose(MD,t.color,'splat',Math.min(2,Math.floor(t.t*11)),x,t.y);return}
  if(t.k=='fist')pose(RK,t.color,'fist',q%8,x,t.y,{dir:t.dir});
  else if(t.k=='wafer'){if(t.t<0)return;if(t.t<.75){const k=t.t/.75;shade(x,t.y+2,16+22*k,5+6*k,'#2a214260');if(t.t>.3)pose(RK,t.color,'wafer',0,x,t.y+79-560*(1-(t.t-.3)/.45),{h:276})}else pose(RK,t.color,'wafer',t.t<.85?1:t.t<1.75?2:3,x,t.y)}
  else if(t.k=='crown')t.sent?pose(FZ,t.color,'crown',q%8,x,t.y-t.z+94,{h:270}):pose(FZ,t.color,'crown',q%8,x,t.y);
@@ -1085,7 +1099,7 @@ function hud(VW){const h=S.hero;text('Sir Clonk',28,44,28);bar(28,54,300,h.hp/h.
  if(bi>=0&&!S.spell)text(joy.on?'Y':matchMedia('(pointer:coarse)').matches?'':'C',176+bi*62+24,124,19,{a:'center'});
  $('magic').classList.toggle('can',bi>=0&&!S.spell);
  const near=S.foes.filter(e=>!e.dead).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0];
- if(near&&big(near)){if(!near.enter){text(near.kind==N?'King Nom':near.kind==WB?'Big Wobbleton':near.kind==CK?'Queen Victoria Sponge':'Old Grumbark',VW-28,44,30,{a:'right'});bar(VW-478,54,450,near.hp/near.max,near.rage?'#ee3b4b':'#ff7a3d');g.fillStyle=INK;if(near.kind==CK)for(const i of[1,2])g.fillRect(VW-474+438*i/3,54,4,24);else g.fillRect(VW-255,54,4,24)}}else if(near){text(near.kind=='blorp'?(near.scale<1?'Blip':'Blorp'):near.kind==K?'Bonyparte':near.kind==V?'Baron Slurp':near.kind==HK?'Dame Honkalot':near.kind==SN?'Major Slowpour':near.kind==U?'Digby Mudge':near.kind==W?'Granny Gristle':near.kind==RK?'Rocky Road':near.kind==FZ?'Lady Fizzabeth':near.kind==FK?'Duke Frankfurter':{bull:'Bruno Bullhorn',clank:'Count Clank',bomb:'Boomsley',hydra:'The Triplets'}[near.kind]||'Grubnik',VW-28,44,28,{a:'right'});bar(VW-328,54,300,near.hp/near.max,'#ff7a3d')}
+ if(near&&big(near)){if(!near.enter){text(near.kind==N?'King Nom':near.kind==WB?'Big Wobbleton':near.kind==CK?'Queen Victoria Sponge':'Old Grumbark',VW-28,44,30,{a:'right'});bar(VW-478,54,450,near.hp/near.max,near.rage?'#ee3b4b':'#ff7a3d');g.fillStyle=INK;if(near.kind==CK)for(const i of[1,2])g.fillRect(VW-474+438*i/3,54,4,24);else g.fillRect(VW-255,54,4,24)}}else if(near){text(near.kind=='blorp'?(near.scale<1?'Blip':'Blorp'):near.kind==K?'Bonyparte':near.kind==V?'Baron Slurp':near.kind==HK?'Dame Honkalot':near.kind==SN?'Major Slowpour':near.kind==U?'Digby Mudge':near.kind==W?'Granny Gristle':near.kind==RK?'Rocky Road':near.kind==FZ?'Lady Fizzabeth':near.kind==FK?'Duke Frankfurter':{bull:'Bruno Bullhorn',clank:'Count Clank',bomb:'Boomsley',mud:'Old Sludgewick',hydra:'The Triplets'}[near.kind]||'Grubnik',VW-28,44,28,{a:'right'});bar(VW-328,54,300,near.hp/near.max,'#ff7a3d')}
  if(h.color&&!(h.armT<5&&!h.ride&&Math.floor(S.time*6)%2)){const y=PX?205:250;spr('loot_'+h.color,48,y+8,.8);text(Math.ceil(h.armT)+'s',84,y-4,26,{c:'#ffc531'});bar(84,y+6,150,h.armT/HOLD,'#ff7a3d')}
  // wheels found so far, then the riding clock
  if(S.surv)drawClock(VW);

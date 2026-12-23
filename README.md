@@ -14,7 +14,7 @@ A cute brawler in the spirit of the arcade games of the 80s. It runs in the brow
 
 - Four stages, each with its own boss: the forest, the night forest, the cavern and the castle of cakes
 - **The Last Stand**, a survival mode where enemies and bosses arrive at random and a big clock counts how long you last. It follows the Queen, and beating her also puts it on the menu
-- 15 kinds of enemies and 4 bosses, all with their own attacks and weak spots
+- 16 kinds of enemies and 4 bosses, all with their own attacks and weak spots
 - Combos, rolls, and four spells paid for with gold coins: thunder, tornado, ghost army and dragon fire
 - Splinter the wooden horse, who comes back for 15 seconds once you find his four wheels
 - A lance and a big mace, hidden in some of the chests and dropped by enemies in survival mode: 30 seconds of stronger hits
