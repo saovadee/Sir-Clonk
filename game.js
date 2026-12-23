@@ -3,7 +3,7 @@
 {
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),VH=720,WORLD=22600,ARENA=26800,TOP=205,BOTTOM=690,INK='#2a2142';
 let VW=1280,NOTCH=0,tone=-1;
-const F=ART.frame,img={},imgP={},names=['clonk','grubnik','blorp','bonyparte','baron','gristle','digby','honk','snail','splinter','props','ground','ground_night','ground_cave','spells','king_art','king_red','bark_art','bark_red','wobble_art','wobble_red','rocky','fizz','frank','ground_castle','cake_art','ground_arena','bull','clank','bomb','hydra'],
+const F=ART.frame,img={},imgP={},names=['clonk','clonk_lance','clonk_mace','grubnik','blorp','bonyparte','baron','gristle','digby','honk','snail','splinter','props','ground','ground_night','ground_cave','spells','king_art','king_red','bark_art','bark_red','wobble_art','wobble_red','rocky','fizz','frank','ground_castle','cake_art','ground_arena','bull','clank','bomb','hydra'],
  COLORS=['grubnik_red','grubnik_blue','grubnik_gold','blorp_blue','blorp_pink','blorp_orange','blorp_purple','bonyparte_red','bonyparte_green','bonyparte_purple','baron_grey','baron_white','baron_plum','gristle_teal','gristle_plum','digby_blue','digby_sand','honk_grey','honk_black','snail_rose','snail_mint','rocky_white','rocky_mint','fizz_lime','fizz_cola','frank_hot','frank_veggie','bull_night','bull_berry','clank_gold','clank_rust','bomb_cherry','bomb_party','hydra_sea','hydra_dusk']; // same moves, other colours: enemy-colors.json
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a);
 
@@ -57,7 +57,15 @@ const SPELLS=[{k:'thunder',cost:5},{k:'tornado',cost:10},{k:'ghosts',cost:15},{k
 const best=()=>SPELLS.findLastIndex(m=>S.coins>=m.cost);
 // single coins lying on the road: x, y
 const ROAD=[[760,330],[1950,580],[3080,360],[4950,560],[5750,600],[6900,330],[7800,560],[9150,560],[11200,350],[12450,570],[13500,340],[15050,520],[17180,340],[18420,580],[19700,340],[20950,570]];
-const RIDE=30; // seconds in the saddle, in total
+const RIDE=15; // seconds in the saddle, in total
+// special weapons: the chance that a chest holds one, how long it lasts and how much harder it hits
+const ARMS={lance:"Jouster's lance!",mace:'Big mace!'},LUCK=.15,HOLD=30,MIGHT=1.5;
+// the hero's colour is his weapon: drawActor then uses the sheet clonk_lance or clonk_mace
+function arm(k){const h=S.hero;h.color=k;h.armT=HOLD;S.score+=200;sfx.wheel();stars(h.x,h.y-120);float(h.x,h.y-215,ARMS[k]);wield(k)}
+function disarm(){const h=S.hero;if(!h.color)return;puff(h.x+h.dir*60,h.y-60,5);h.color=null;h.armT=0;if(LITE)for(const w in ARMS){img['clonk_'+w]?.close?.();delete img['clonk_'+w]}}
+// phones unpack the drawings of a weapon only while it is in use
+function wield(k){const n='clonk_'+k;if(LITE&&!img[n])unpack(n).then(()=>{for(const w in ARMS)if(w!=S.hero.color){img['clonk_'+w]?.close?.();delete img['clonk_'+w]}}).catch(()=>{})}
+function treasure(c){if(Math.random()<LUCK){const k=Math.random()<.5?'lance':'mace';drop('loot_'+k,c.x,c.y+62);if(LITE)fetched('clonk_'+k).catch(()=>{})}}
 
 let S; // the whole game state
 const keys={},pad={x:0,y:0,run:false},joy={x:0,y:0,run:false,dash:false,dir:0,tap:0,tapDir:0,was:{},on:false};
@@ -136,11 +144,12 @@ const MOVES={slash:{hit:1,free:2,rate:1,d:1,reach:215,push:120,step:170,next:'up
  spin:{hit:1,free:5,rate:.9,d:2,reach:200,push:460,lift:240,step:0,round:1}};
 const RAM={push:900,lift:300,heavy:1};
 function strike(h,name,ix){const a=MOVES[name];h.busy=true;h.queue=false;h.last=name;h.link=0;if(Math.abs(ix)>.1)h.dir=ix<0?-1:1;restart(h,name,a.rate);h.vx=h.dir*a.step;a.heavy?sfx.smash():a.round?sfx.spin():sfx.swing()}
-function hitChest(c,d){if(c.state=='chest_mimic'){c.hp-=d;S.shake=.12;stars(c.x,c.y-60);sfx.wood();if(c.hp<=0){c.state='chest_empty';S.score+=300;float(c.x,c.y-110,'+300');drop('loot_gem',c.x-60,c.y+45);drop('loot_potion',c.x+60,c.y+45);coins(2,c.x,c.y+50);sfx.chest()}}else openChest(c)}
+function hitChest(c,d){if(c.state=='chest_mimic'){c.hp-=d;S.shake=.12;stars(c.x,c.y-60);sfx.wood();if(c.hp<=0){c.state='chest_empty';S.score+=300;float(c.x,c.y-110,'+300');drop('loot_gem',c.x-60,c.y+45);drop('loot_potion',c.x+60,c.y+45);coins(2,c.x,c.y+50);treasure(c);sfx.chest()}}else openChest(c)}
+const might=()=>S.hero.color?MIGHT:1;
 function swing(h){const a=MOVES[h.anim]; // the sword lands: everything in reach at about the same depth is hit
  const near=(x,y,r)=>{const dx=(x-h.x)*h.dir;return dx>(a.round?-r:-30)&&dx<r&&Math.abs(y-h.y)<(a.round?60:46)};
  // the Baron flies above the sword: only the uppercut and the spin get that high
- for(const e of S.foes)if(!e.dead&&(big(e)?Math.abs(e.y-h.y)<70&&(a.round?Math.abs(e.x-h.x)<270:(e.x-h.x)*h.dir>-75&&(e.x-h.x)*h.dir<a.reach+75):near(e.x,e.y,a.reach))){if(e.kind==V&&e.z>75&&h.anim!='uppercut'&&!a.round){if(S.high<3&&!(e.high>S.time)){S.high++;e.high=S.time+3;float(e.x,e.y-e.z-130,'Too high! Hit twice!')}continue}hurtFoe(e,a.d,a.round?(e.x<h.x?-1:1):h.dir,a);rumble(a.heavy?.7:.3,a.heavy?160:80)}
+ for(const e of S.foes)if(!e.dead&&(big(e)?Math.abs(e.y-h.y)<70&&(a.round?Math.abs(e.x-h.x)<270:(e.x-h.x)*h.dir>-75&&(e.x-h.x)*h.dir<a.reach+75):near(e.x,e.y,a.reach))){if(e.kind==V&&e.z>75&&h.anim!='uppercut'&&!a.round){if(S.high<3&&!(e.high>S.time)){S.high++;e.high=S.time+3;float(e.x,e.y-e.z-130,'Too high! Hit twice!')}continue}hurtFoe(e,a.d*might(),a.round?(e.x<h.x?-1:1):h.dir,a);rumble(a.heavy?.7:.3,a.heavy?160:80)}
  for(const e of S.foes){const k=e.skull;if(k&&!k.sent&&near(k.x,k.y,a.reach)){k.sent=k.back=true;S.score+=150;S.stop=.07;stars(k.x,k.y-110);float(k.x,k.y-190,'Return to sender!');sfx.bonk();rumble(.5,120)}}
  if(S.salad&&!S.salad.sent&&S.salad.z<90&&near(S.salad.x,S.salad.y,a.reach)){S.salad.sent=true;S.score+=300;stars(S.salad.x,S.salad.y-40);float(S.salad.x,S.salad.y-90,'Eat your greens!');sfx.bonk();rumble(.6,140)}
  for(const t of S.toms)if(!t.sent&&t.z<190&&near(t.x,t.y,a.reach)){t.sent=true;S.score+=150;S.stop=.07;stars(t.x,t.y-t.z);float(t.x,t.y-t.z-60,'Return to sender!');sfx.bonk();rumble(.5,120)}
@@ -148,7 +157,7 @@ function swing(h){const a=MOVES[h.anim]; // the sword lands: everything in reach
  for(const t of S.eggs)if(!t.sent&&t.z<70&&near(t.x,t.y,a.reach)){t.sent=true;t.t=0;t.dir=h.dir;S.score+=150;S.stop=.05;stars(t.x,t.y-40);float(t.x,t.y-90,'Return to sender!');sfx.bonk();rumble(.5,120)}
  for(const t of S.acorns)if(!t.sent&&t.z<200&&near(t.x,t.y,a.reach)){t.sent=true;t.t=0;S.score+=150;S.stop=.05;stars(t.x,t.y-t.z);float(t.x,t.y-t.z-60,'Return to sender!');sfx.bonk();rumble(.5,120)}
  for(const t of S.feast)if(!t.sent&&['fist','helm','bubble','crown','ice','bomb'].includes(t.k)&&t.z<200&&near(t.x,t.y,a.reach)){t.sent=t.back=true;t.st=S.time;S.score+=150;S.stop=.06;stars(t.x,t.y-t.z-20);float(t.x,t.y-t.z-80,'Return to sender!');sfx.bonk();rumble(.5,120)}
- for(const c of S.chests)if(near(c.x,c.y,210))hitChest(c,a.d);
+ for(const c of S.chests)if(near(c.x,c.y,210))hitChest(c,a.d*might());
  if(a.heavy){puff(h.x+h.dir*170,h.y,6);S.shake=Math.max(S.shake,.08)}}
 
 function heroStep(dt){const h=S.hero;if(h.eaten>0){if(keys.hit||keys.roll){h.mash++;sfx.bloop()}keys.hit=keys.roll=false;h.vx=0;return}
@@ -388,7 +397,7 @@ function drawJet(t,c){if(t.t>.62)return;const x0=t.sx-c,y0=t.sy,x1=t.x-c,y1=t.y,
 function hurtWobble(e,d,dir,a){const h=S.hero,flat=e.anim=='puddle';if(e.enter||e.dead||e.anim=='roar'||(e.flash>0&&(!a||a.magic))||(e.z>110&&!a?.magic)||h.eaten>0)return;
  if(a?.magic){const m=S.spell,left=POINTS[m?.k]-(m?.king||0);if(m?.k=='ghosts')d=3;d=Math.min(d,left||0);if(!(d>0))return;m.king=(m.king||0)+d}
  else if(!a||a==RAM){if(e.ram>S.time)return;e.ram=S.time+.8;d=2;h.vx=-h.dir*820;float(e.x,e.y-420,'Boing!')}
- else if(!flat)d=1;
+ else if(!flat)d=a.reach?might():1;
  e.hp-=d;e.flash=.2;S.shake=Math.max(S.shake,a?.heavy?.2:.08);if(!a?.magic)S.stop=a?.heavy?.08:.04;S.combo++;S.comboT=1.6;S.score+=50+(S.combo-1)*10;stars(a?.magic?e.x+rnd(-60,60):clamp(h.x+h.dir*110,e.x-90,e.x+90),e.y-(flat?70:140));flat?sfx.squish():sfx.bloop();if(a?.heavy){float(e.x,e.y-(flat?230:420),flat?'Splosh!':'Wobble!');sfx.heavy()}
  for(let i=0;i<4;i++)S.fx.push({x:e.x+rnd(-90,90),y:e.y-rnd(60,flat?120:260),vx:rnd(-160,160),vy:-rnd(40,160),r:rnd(5,11),t:0,life:.6,c:e.rage?'#ff6f91':'#86e66f'});
  const part=Math.ceil(e.hp/e.max*4);
@@ -432,7 +441,7 @@ function wobbleStep(e,dt){const h=S.hero,go=(n,r=1)=>{e.busy=true;e.t2=0;restart
 function hurtBark(e,d,dir,a){const h=S.hero,stuck=e.anim=='stuck';if(e.enter){e.wake=9;return}if(e.dead||e.anim=='roar'||(e.flash>0&&!a?.nut&&(!a||a.magic)))return;
  if(a?.magic){const m=S.spell,left=POINTS[m?.k]-(m?.king||0);if(m?.k=='ghosts')d=3;d=Math.min(d,left||0);if(!(d>0))return;m.king=(m.king||0)+d}
  else if(!a||a==RAM){if(e.ram>S.time)return;e.ram=S.time+.8;d=2;h.vx=-h.dir*760;float(e.x,e.y-400,'Knock knock!')}
- else if(!stuck&&!a.nut)d=1;
+ else if(!stuck&&!a.nut)d=a.reach?might():1;
  e.hp-=d;e.flash=.22;S.shake=Math.max(S.shake,a?.heavy?.2:.1);if(!a?.magic&&!a?.nut)S.stop=a?.heavy?.08:.04;S.combo++;S.comboT=1.6;S.score+=50+(S.combo-1)*10;stars(a?.magic||a?.nut?e.x+rnd(-60,60):clamp(h.x+h.dir*110,e.x-70,e.x+70),e.y-140);sfx.wood();if(a?.heavy){float(e.x,e.y-400,'Clonk!');sfx.heavy()}
  for(let i=0;i<3;i++)S.fx.push({x:e.x+rnd(-90,90),y:e.y-rnd(250,330),vx:rnd(-50,50),vy:90,r:rnd(5,9),t:0,life:.7,c:e.rage?'#f2772c':'#5cc46f'});
  const part=Math.ceil(e.hp/e.max*4);if(e.hp>0&&part<e.part){e.part=part;const s=e.x>S.cam+VW/2?-1:1;drop('loot_drumstick',e.x+s*170,e.y+20);coins(2,e.x+s*170,e.y+10);float(e.x,e.y-420,'My twigs!')}
@@ -479,7 +488,7 @@ const POINTS={thunder:3,tornado:6,ghosts:9,fire:12}; // the most health one spel
 function hurtKing(e,d,dir,a){const h=S.hero,down=e.anim=='stuck'&&e.f>1;if(e.dead||e.anim=='roar'||e.enter||(e.flash>0&&(!a||a.magic)))return;
  if(a?.magic){const m=S.spell,left=POINTS[m?.k]-(m?.king||0);if(m?.k=='ghosts')d=3;d=Math.min(d,left||0);if(!(d>0))return;m.king=(m.king||0)+d}
  else if(!a||a==RAM){if(e.ram>S.time)return;e.ram=S.time+.8;d=2;h.vx=-h.dir*760;float(e.x,e.y-430,'Boing!')} // the horse bounces off his belly
- else if(!down)d=1; // the belly takes most of it; on his back he feels everything
+ else if(!down)d=a.reach?might():1; // the belly takes most of it; on his back he feels everything
  e.hp-=d;e.flash=.22;S.shake=Math.max(S.shake,a?.heavy?.2:.1);if(!a?.magic)S.stop=a?.heavy?.08:.04;S.combo++;S.comboT=1.6;S.score+=50+(S.combo-1)*10;stars(a?.magic?e.x+rnd(-60,60):clamp(h.x+h.dir*110,e.x-90,e.x+90),e.y-(down?90:150));if(a?.heavy)float(e.x,e.y-(down?260:430),'Clonk!');down?sfx.pot():sfx.belly();if(a?.heavy)sfx.heavy();
  const part=Math.ceil(e.hp/e.max*4);if(e.hp>0&&part<e.part){e.part=part;const s=e.x>S.cam+VW/2?-1:1;drop('loot_drumstick',e.x+s*170,e.y+10);coins(3,e.x+s*170,e.y);float(e.x,e.y-440,'My snacks!')}
  if(e.hp<=0){e.hp=0;e.dead=e.busy=true;S.salad=null;S.quakes=[];S.score+=2000;restart(e,'beaten');sfx.beaten();sfx.roar();S.shake=.4;rumble(1,500)}
@@ -722,7 +731,7 @@ const TIER=22,isOut=e=>e.anim.startsWith('out');
 function hurtCake(e,d,dir,a){const h=S.hero,out=isOut(e);if(e.enter||e.dead||e.anim.startsWith('lose')||(e.flash>0&&!a?.nut&&(!a||a.magic)))return;
  if(a?.magic){const m=S.spell,left=POINTS[m?.k]-(m?.king||0);if(m?.k=='ghosts')d=3;d=Math.min(d,left||0);if(!(d>0))return;m.king=(m.king||0)+d}
  else if(!a||a==RAM){if(e.ram>S.time)return;e.ram=S.time+.8;d=2;h.vx=-h.dir*760;float(e.x,e.y-430,'How rude!')}
- else if(!out&&!a.nut)d=1;
+ else if(!out&&!a.nut)d=a.reach?might():1;
  const top=[0,250,330,430][e.n];e.hp-=d;e.flash=.2;S.shake=Math.max(S.shake,a?.heavy?.2:.08);if(!a?.magic&&!a?.nut)S.stop=a?.heavy?.08:.04;S.combo++;S.comboT=1.6;S.score+=50+(S.combo-1)*10;stars(a?.magic||a?.nut?e.x+rnd(-60,60):clamp(h.x+h.dir*110,e.x-80,e.x+80),e.y-130);out?sfx.squish():sfx.bloop();if(a?.heavy){float(e.x,e.y-top,out?'Splat!':'Clonk!');sfx.heavy()}
  for(let i=0;i<4;i++)S.fx.push({x:e.x+rnd(-80,80),y:e.y-rnd(50,top*.6),vx:rnd(-160,160),vy:-rnd(30,150),r:rnd(4,10),t:0,life:.6,c:['#ff9ec4','#f8d27f','#fff7ee','#e0344f'][i]});
  const low=(e.n-1)*TIER;
@@ -827,11 +836,11 @@ function curtainStep(dt){const c=S.curtain;c.t+=dt;
  if(LITE&&!c.moved&&c.t>.55&&!have(c.to)){c.t=.56;if(!filling&&!(c.retry>S.time)){c.retry=S.time+2;fill(c.to).catch(()=>{})}S.time+=dt;return} // stays closed until the next stage is unpacked
  if(c.t>.55&&!c.moved){c.moved=true;goStage(c.to);ahead(c.to+1)}if(c.t>2.5)S.curtain=null}
 function step(dt){S.time+=dt;if((S.comboT-=dt)<=0)S.combo=0;S.shake=Math.max(0,S.shake-dt);if(S.curtain){curtainStep(dt);return}if(S.stop>0){S.stop-=dt;return}
- const H=S.hero,ox=H.x,oy=H.y;heroStep(dt);H.mx=(H.x-ox)/dt;H.my=(H.y-oy)/dt;for(const e of [...S.foes])foeStep(e,dt);tomStep(dt);soupStep(dt);eggStep(dt);teaStep(dt);barkThings(dt);feastStep(dt);bossStep(dt);spellStep(dt);survStep(dt);S.foes=S.foes.filter(e=>!e.remove&&!(e.gone>1.6));
+ const H=S.hero,ox=H.x,oy=H.y;heroStep(dt);if(H.color&&!H.ride&&S.mode=='play'){const was=Math.ceil(H.armT);H.armT-=dt;const now=Math.ceil(H.armT);if(now<was&&now>0&&now<=3)sfx.tick();if(H.armT<=0)disarm()}H.mx=(H.x-ox)/dt;H.my=(H.y-oy)/dt;for(const e of [...S.foes])foeStep(e,dt);tomStep(dt);soupStep(dt);eggStep(dt);teaStep(dt);barkThings(dt);feastStep(dt);bossStep(dt);spellStep(dt);survStep(dt);S.foes=S.foes.filter(e=>!e.remove&&!(e.gone>1.6));
  const h=S.hero;
  for(const c of S.chests){c.t-=dt;if(c.opening&&c.t<=0){c.opening=false;
   if(c.type=='mimic'){c.state='chest_mimic';c.hp=3;c.bite=1.1;float(c.x,c.y-130,'Surprise!');sfx.mimic()}
-  else{c.state='chest_open';sfx.chest();S.score+=100;if(c.type=='wheel'){drop('loot_wheel',c.x,c.y+48);coins(1,c.x+60,c.y+50)}
+  else{c.state='chest_open';sfx.chest();treasure(c);S.score+=100;if(c.type=='wheel'){drop('loot_wheel',c.x,c.y+48);coins(1,c.x+60,c.y+50)}
    else if(c.type=='gems'){for(const i of[-1,0,1])drop('loot_gem',c.x+i*62,c.y+50);coins(3,c.x,c.y+60)}
    else if(c.type=='health'){drop('loot_drumstick',c.x-50,c.y+48);coins(1,c.x+55,c.y+50)}
  }}
@@ -839,7 +848,7 @@ function step(dt){S.time+=dt;if((S.comboT-=dt)<=0)S.combo=0;S.shake=Math.max(0,S
  for(const l of S.loot){l.t+=dt;if(l.z>0||l.vz>0){l.vz-=720*dt;l.z=Math.max(0,l.z+l.vz*dt);l.x+=l.vx*dt;if(l.z==0)l.vz=0}
   else if(l.k=='loot_wheel'&&S.mode=='play'&&l.t>1&&Math.hypot(h.x-l.x,h.y-l.y)>30){const d=Math.hypot(h.x-l.x,h.y-l.y);l.x+=(h.x-l.x)/d*560*dt;l.y+=(h.y-l.y)/d*560*dt} // wheels roll to him, so none can be missed
   else if(l.k=='loot_coin'&&S.mode=='play'&&l.t>.5&&Math.hypot(h.x-l.x,h.y-l.y)<140&&Math.hypot(h.x-l.x,h.y-l.y)>30){const d=Math.hypot(h.x-l.x,h.y-l.y);l.x+=(h.x-l.x)/d*520*dt;l.y+=(h.y-l.y)/d*520*dt} // coins jump to him when he is near
-  else if(S.mode=='play'&&Math.abs(l.x-h.x)<48&&Math.abs(l.y-h.y)<30){l.got=true;if(l.k=='lunch'){win();continue}({loot_gem:sfx.gem,loot_drumstick:sfx.eat,loot_potion:sfx.eat,loot_slice:sfx.eat,sandwich:sfx.eat,loot_wheel:sfx.wheel}[l.k]||sfx.coin)();if(l.k=='loot_wheel'){S.wheels++;S.score+=200;float(h.x,h.y-200,'Wheel '+S.wheels+' of 4');if(S.wheels==4)summon();continue}if(l.k=='loot_drumstick'||l.k=='loot_potion'||l.k=='loot_slice'||l.k=='sandwich'){h.hp=Math.min(h.max,h.hp+2);float(l.x,l.y-60,'Yum!')}else{const v=l.k=='loot_gem'?300:100;if(l.k=='loot_coin')S.coins++;S.score+=v;float(l.x,l.y-60,'+'+v)}}}
+  else if(S.mode=='play'&&Math.abs(l.x-h.x)<48&&Math.abs(l.y-h.y)<30){l.got=true;if(l.k=='lunch'){win();continue}if(ARMS[l.k.slice(5)]){arm(l.k.slice(5));continue}({loot_gem:sfx.gem,loot_drumstick:sfx.eat,loot_potion:sfx.eat,loot_slice:sfx.eat,sandwich:sfx.eat,loot_wheel:sfx.wheel}[l.k]||sfx.coin)();if(l.k=='loot_wheel'){S.wheels++;S.score+=200;float(h.x,h.y-200,'Wheel '+S.wheels+' of 4');if(S.wheels==4)summon();continue}if(l.k=='loot_drumstick'||l.k=='loot_potion'||l.k=='loot_slice'||l.k=='sandwich'){h.hp=Math.min(h.max,h.hp+2);float(l.x,l.y-60,'Yum!')}else{const v=l.k=='loot_gem'?300:100;if(l.k=='loot_coin')S.coins++;S.score+=v;float(l.x,l.y-60,'+'+v)}}}
  S.loot=S.loot.filter(l=>!l.got);
  if(S.banner&&(S.banner.t-=dt)<=0)S.banner=null;
  const zi=ZONES.findLastIndex(z=>h.x>=z.x);if(zi>S.zone){S.zone=zi;say(ZONES[zi].name||'Stage 1: '+STAGES[0].name)}
@@ -916,14 +925,15 @@ function fit(){if(!LITE)return;scrollTo(0,0);const v=window.visualViewport,W=doc
 const blobs={};
 if(LITE){const D=g.drawImage.bind(g);g.drawImage=(i,...a)=>{if(!i)return;if(i.kx&&a.length==8){a[0]*=i.kx;a[1]*=i.ky;a[2]*=i.kx;a[3]*=i.ky}D(i,...a)}}
 const ALWAYS=['clonk','splinter','props','spells'],BOSSART={[N]:['king_art','king_red'],[BK]:['bark_art','bark_red'],[WB]:['wobble_art','wobble_red','blorp','blorp_pink'],[CK]:['cake_art','king_art']};
-function needs(n){const z=STAGES[n],L=new Set([...ALWAYS,z.ground||'ground']);if(z.survival){for(const k of CROWD)if(!AWAY.has(k))L.add(k);for(const k of['king_art','bark_art','wobble_art','cake_art'])L.add(k);return L}
+function needs(n){const z=STAGES[n],L=new Set([...ALWAYS,z.ground||'ground',...S?.hero.color?['clonk_'+S.hero.color]:[]]);if(z.survival){for(const k of CROWD)if(!AWAY.has(k))L.add(k);for(const k of['king_art','bark_art','wobble_art','cake_art'])L.add(k);return L}
  for(const w of WAVES)if(w.at>=z.x&&w.at<z.end)for(const [k,,,c] of w.foes)if(BOSSART[k])BOSSART[k].forEach(x=>L.add(x));else{const own=COLORS.includes(k+'_'+c);L.add(own?k+'_'+c:k);if(k==V||k==W)L.add(k)}return L} // tomatoes and the frog knight come from the plain sheet
 const fetched=n=>blobs[n]??=fetch('assets/small/'+n+'.webp').then(r=>{if(!r.ok)throw new Error(n);return r.blob()}).catch(e=>{delete blobs[n];throw e});
 const have=n=>[...needs(n)].every(k=>img[k]);
+async function unpack(k){const b=await fetched(k);let i;if(self.createImageBitmap)i=await createImageBitmap(b);else{i=new Image();const u=i.src=URL.createObjectURL(b);await i.decode();URL.revokeObjectURL(u)}[i.kx,i.ky]=SMALL[k];img[k]=i;delete blobs[k]}
 let filling=null;
 // throw out what the stage does not use, then unpack what it does, a few at a time
 function fill(n){return filling??=(async()=>{const L=needs(n);for(const k in img)if(!L.has(k)){img[k].close?.();delete img[k]}
- const Q=[...L].filter(k=>!img[k]);await Promise.all([0,1,2].map(async()=>{let k;while(k=Q.shift()){const b=await fetched(k);let i;if(self.createImageBitmap)i=await createImageBitmap(b);else{i=new Image();const u=i.src=URL.createObjectURL(b);await i.decode();URL.revokeObjectURL(u)}[i.kx,i.ky]=SMALL[k];img[k]=i;delete blobs[k]}}))})().finally(()=>filling=null)}
+ const Q=[...L].filter(k=>!img[k]);await Promise.all([0,1,2].map(async()=>{let k;while(k=Q.shift()){await unpack(k)}}))})().finally(()=>filling=null)}
 // fetch the next stage while this one is being played, so the curtain is short
 function ahead(n){if(LITE&&STAGES[n])(async()=>{for(const k of needs(n))if(!img[k])await fetched(k).catch(()=>{})})()}
 // Two styles share the same game. In pixel style everything is drawn on a 400 x 225 canvas (one art pixel = Q game pixels)
@@ -1034,7 +1044,7 @@ drawMarks(c);
   // a tree fades when someone is behind it, so nobody gets lost
   const hid=p[3]>150&&[S.hero,...S.foes].some(a=>a.y<y&&a.y>y-p[3]*.95&&Math.abs(a.x-x)<p[2]*.55);spr(k,x-c,y,1,hid?.5:1)}]);
  for(const b of S.chests)list.push([b.y,()=>{shade(b.x-c,b.y+2,70,12);spr(b.state,b.x-c+(b.opening?rnd(-3,3):0),b.y,1.15)}]);
- for(const l of S.loot)list.push([l.y,()=>{if(l.k=='lunch'){shade(l.x-c,l.y+4,34,9);drawKing('things',0,l.x-c,l.y-l.z-6-Math.abs(Math.sin(l.t*4))*9,1,{s:1.3});return}shade(l.x-c,l.y+4,18,6,'#2a214233');spr(l.k,l.x-c,l.y-22-l.z-Math.sin(l.t*5)*3,1.2)}]);
+ for(const l of S.loot)list.push([l.y,()=>{if(l.k=='lunch'){shade(l.x-c,l.y+4,34,9);drawKing('things',0,l.x-c,l.y-l.z-6-Math.abs(Math.sin(l.t*4))*9,1,{s:1.3});return}shade(l.x-c,l.y+4,18,6,'#2a214233');spr(l.k,l.x-c,l.y-(ARMS[l.k.slice(5)]?36:22)-l.z-Math.sin(l.t*5)*3,ARMS[l.k.slice(5)]?1.7:1.2)}]);
  if(!S.horse.gone)list.push([S.horse.y,()=>drawActor(S.horse)]);
  drawTrail(c);for(const t of S.teas){list.push([t.y-12,()=>drawTea(t,c)]);list.push([Math.max(t.y,t.from.y)+3,()=>drawJet(t,c)])}
  for(const t of S.soups)list.push([t.y+2,()=>{const x=t.x-c,k=1-Math.min(1,t.z/300);if(!t.sent)shade(x,t.y+3,18+26*k,6+8*k);drawSoup(x,t.y-t.z,Math.floor(t.t*10)%2,t.color,t.t*(t.sent?16:5))}]);
@@ -1072,12 +1082,13 @@ function hud(VW){const h=S.hero;text('Sir Clonk',28,44,28);bar(28,54,300,h.hp/h.
  $('magic').classList.toggle('can',bi>=0&&!S.spell);
  const near=S.foes.filter(e=>!e.dead).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0];
  if(near&&big(near)){if(!near.enter){text(near.kind==N?'King Nom':near.kind==WB?'Big Wobbleton':near.kind==CK?'Queen Victoria Sponge':'Old Grumbark',VW-28,44,30,{a:'right'});bar(VW-478,54,450,near.hp/near.max,near.rage?'#ee3b4b':'#ff7a3d');g.fillStyle=INK;if(near.kind==CK)for(const i of[1,2])g.fillRect(VW-474+438*i/3,54,4,24);else g.fillRect(VW-255,54,4,24)}}else if(near){text(near.kind=='blorp'?(near.scale<1?'Blip':'Blorp'):near.kind==K?'Bonyparte':near.kind==V?'Baron Slurp':near.kind==HK?'Dame Honkalot':near.kind==SN?'Major Slowpour':near.kind==U?'Digby Mudge':near.kind==W?'Granny Gristle':near.kind==RK?'Rocky Road':near.kind==FZ?'Lady Fizzabeth':near.kind==FK?'Duke Frankfurter':{bull:'Bruno Bullhorn',clank:'Count Clank',bomb:'Boomsley',hydra:'The Triplets'}[near.kind]||'Grubnik',VW-28,44,28,{a:'right'});bar(VW-328,54,300,near.hp/near.max,'#ff7a3d')}
+ if(h.color&&!(h.armT<5&&!h.ride&&Math.floor(S.time*6)%2)){const y=PX?205:250;spr('loot_'+h.color,48,y+8,.8);text(Math.ceil(h.armT)+'s',84,y-4,26,{c:'#ffc531'});bar(84,y+6,150,h.armT/HOLD,'#ff7a3d')}
  // wheels found so far, then the riding clock
  if(S.surv)drawClock(VW);
  if(S.wheels<4){if(!S.surv)for(let i=0;i<4;i++)spr('loot_wheel',368+i*40,58,.62,i<S.wheels?1:.28)}
  else if(S.fuel>0&&!(S.fuel<5&&h.ride&&Math.floor(S.time*6)%2)){text('Horse '+Math.ceil(S.fuel)+'s',350,44,28,{c:h.ride?'#ffc531':'#fff'});bar(350,54,150,S.fuel/RIDE,'#38c6e8')}
  if(S.banner){const k=Math.min(1,S.banner.t*3);g.globalAlpha=k;text(S.banner.s,VW/2,225,64,{a:'center',c:'#ffc531',f:PX?0:"'Grenze Gotisch',serif"});g.globalAlpha=1}
- if(S.combo>1)text(S.combo+' hits!',28,PX?248:228,40+Math.max(0,S.comboT-1.45)*90,{c:'#ffc531'});
+ if(S.combo>1)text(S.combo+' hits!',28,h.color?325:PX?248:228,40+Math.max(0,S.comboT-1.45)*90,{c:'#ffc531'});
  if(S.go>0&&S.mode=='play'&&Math.floor(S.time*3)%3){text('Go!',VW-150,370,56,{a:'right',c:'#ffc531'});
   if(PX){const X=snap(VW-130),Y=snap(352);for(const [o,c] of [[1,INK],[0,'#ffc531']]){g.fillStyle=c;g.fillRect(X-o*Q,Y-(3+o)*Q,(15+o)*Q,(7+2*o)*Q);for(let i=-8-o;i<=8+o;i++)g.fillRect(X+(15-o)*Q,Y+i*Q,(9+2*o-Math.abs(i))*Q,Q)}return}
   g.beginPath();[[0,-12],[52,-12],[52,-32],[96,0],[52,32],[52,12],[0,12]].forEach(([x,y])=>g.lineTo(VW-130+x,352+y));g.closePath();g.lineWidth=7;g.strokeStyle=INK;g.stroke();g.fillStyle='#ffc531';g.fill()}}
@@ -1085,7 +1096,7 @@ function hud(VW){const h=S.hero;text('Sir Clonk',28,44,28);bar(28,54,300,h.hp/h.
 // ---- menus and input ----
 function panel(t,m,b){$('by').hidden=true;$('surv').hidden=!(S.mode=='over'&&S.surv);$('surv').textContent='Play from stage 1';$('title').textContent=t;$('msg').textContent=m;$('go').textContent=b;$('panel').hidden=false;$('go').focus()}
 // pick up again at the fight he lost, with full health and a fresh score
-function again(){const h=S.hero;if(S.surv){S.score=0;h.eaten=0;S.mode='play';goStage(4);play(h,'idle');$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur();return}S.foes=[];S.toms=[];S.soups=[];S.eggs=[];S.teas=[];S.trail=[];S.roots=[];S.acorns=[];S.feast=[];S.quakes=[];S.salad=null;S.lock=null;S.score=S.combo=0;Object.assign(h,{hp:h.max,z:0,vz:0,frog:0,eaten:0,hopping:false,busy:false,queue:false,hurt:2,vx:0});play(h,'idle');S.mode='play';$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur()}
+function again(){const h=S.hero;if(S.surv){disarm();S.score=0;h.eaten=0;S.mode='play';goStage(4);play(h,'idle');$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur();return}S.foes=[];S.toms=[];S.soups=[];S.eggs=[];S.teas=[];S.trail=[];S.roots=[];S.acorns=[];S.feast=[];S.quakes=[];S.salad=null;S.lock=null;S.score=S.combo=0;Object.assign(h,{hp:h.max,z:0,vz:0,frog:0,eaten:0,hopping:false,busy:false,queue:false,hurt:2,vx:0});play(h,'idle');S.mode='play';$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur()}
 // n: 0 for the whole road, 3 for the banquet and what follows, 4 to go straight to the last stand
 function start(n=0){const b=$(n?'surv':'go');if(LITE&&!have(n)){b.textContent='Loading…';ready=false;Promise.resolve(filling).catch(()=>{}).then(()=>fill(n)).then(()=>{ready=true;start(n)},()=>{ready=true;b.textContent='Try again'});return}reset();S.mode='play';S.go=3;if(n)goStage(n);ahead(n+1);$('panel').hidden=true;for(const k in keys)keys[k]=false;document.activeElement.blur()}
 const MAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ShiftLeft:'run',ShiftRight:'run',Space:'hit',KeyJ:'hit',KeyZ:'hit',KeyX:'roll',KeyK:'roll'};
