@@ -1106,7 +1106,12 @@ if(LITE){document.body.classList.add('lite');
   put=()=>{pd.style.cssText=`pointer-events:none;right:auto;bottom:auto;left:${cx-R}px;top:${cy-R}px`};
  zone.addEventListener('pointerdown',e=>{if(id!==null)return;e.preventDefault();id=e.pointerId;try{zone.setPointerCapture(id)}catch{}R=pd.offsetWidth/2;cx=e.clientX;cy=e.clientY;put();pull(e)});
  zone.addEventListener('pointermove',e=>{if(e.pointerId===id)pull(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])zone.addEventListener(n,e=>{if(e.pointerId===id)lift()});
- const el=document.documentElement,ask=el.requestFullscreen||el.webkitRequestFullscreen;if(ask&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){$('full').hidden=false;$('full').addEventListener('click',async()=>{$('full').blur();try{if(document.fullscreenElement)await document.exitFullscreen();else{await ask.call(el);await screen.orientation?.lock?.('landscape')}}catch{}})}
+ const el=document.documentElement,ask=el.requestFullscreen||el.webkitRequestFullscreen;if(ask&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){$('full').hidden=false;// phones go full screen, and sideways, by themselves on Start or Resume, unless the player has left full screen with the button
+  const now=()=>document.fullscreenElement||document.webkitFullscreenElement,enter=async()=>{try{await ask.call(el)}catch{return}try{await screen.orientation?.lock?.('landscape')}catch{}};let no=false;
+  $('full').addEventListener('click',()=>{$('full').blur();if(now()){no=true;(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{no=false;enter()}});
+  if(LITE)for(const b of['go','four','surv'])$(b).addEventListener('click',()=>{if(!no&&!now())enter()});for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>dispatchEvent(new Event('resize')))}
+ // an iPhone gives web pages no full screen: only the Home Screen icon does
+ else if(LITE&&/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches&&self===top)$('home').hidden=false;
  // bars slide in and out after a turn, and not every phone says when they are done
  const soon=()=>{fit();for(const t of[120,350,800,1500])setTimeout(fit,t)};addEventListener('resize',soon);addEventListener('orientationchange',soon);window.visualViewport?.addEventListener('resize',fit);soon();
  document.body.append($('touch'),$('panel'),$('top')); // out of the picture, onto the screen

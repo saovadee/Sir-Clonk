@@ -1,0 +1,17 @@
+{
+ "name": "Sir Clonk: The Lunch Road",
+ "short_name": "Sir Clonk",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#2a2142",
+ "theme_color": "#2a2142",
+ "icons": [
+  {
+   "src": "assets/icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}
