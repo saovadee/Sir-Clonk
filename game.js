@@ -63,7 +63,7 @@ let S; // the whole game state
 const keys={},pad={x:0,y:0,run:false},joy={x:0,y:0,run:false,dash:false,dir:0,tap:0,tapDir:0,was:{},on:false};
 const actor=(kind,x,y,o={})=>({kind,x,y,z:0,dir:1,anim:'idle',f:0,t:0,rate:1,vx:0,vy:0,vz:0,hp:3,hurt:0,flash:0,scale:1,...o});
 function reset(){S={mode:'title',time:0,cam:0,shake:0,stop:0,score:0,combo:0,comboT:0,wave:0,lock:null,go:0,foes:[],loot:[],fx:[],floats:[],
- hero:actor('clonk',240,470,{hp:6,max:6}),
+ hero:actor('clonk',240,470,{hp:4,max:4}),
  horse:{gone:true},wheels:0,fuel:RIDE,coins:0,spell:null,marks:[],toms:[],soups:[],stage:0,curtain:null,eggs:[],teas:[],trail:[],roots:[],acorns:[],feast:[],high:0,deep:0,quakes:[],salad:null,zone:-1,banner:null,surv:null,warn:null,
  chests:CHESTS.map(([x,y,type])=>({x,y,type,state:'chest_closed',t:0}))};
  for(const [x,y] of ROAD){const l={k:'loot_coin',x,y,z:0,vz:0,vx:0,t:rnd(0,3)};block(l);S.loot.push(l)}}
@@ -98,7 +98,7 @@ function horseStep(dt){const o=S.horse,h=S.hero;if(o.gone)return;
  if(o.armed&&!o.come&&!h.ride&&!h.busy&&S.mode=='play'&&ax<48&&Math.abs(dy)<24){o.gone=true;Object.assign(h,{ride:true,frog:0,hopping:false,ram:0,f:0,t:0,rate:1,anim:'idle',x:o.x,y:o.y});float(h.x,h.y-250,'Giddy up!');sfx.neigh()}}
 function hurtHero(d,from){const h=S.hero;if(S.mode!='play'||h.ride||h.eaten>0||S.spell||!S.surv&&S.foes.some(k=>(k.kind==N||k.kind==CK)&&k.dead))return; // nothing hurts him once the king is beaten, on the horse, or while his magic is working
  if(rolling(h)){if(!h.dodged){h.dodged=true;S.score+=25;float(h.x,h.y-190,'Dodged!');sfx.dodge()}return}
- if(h.hurt>0)return;if(h.frog>0)unfrog();h.hp--; // six hits and he is down, whoever hits him; only food brings health back
+ if(h.hurt>0)return;if(h.frog>0)unfrog();h.hp--; // four hits and he is down, whoever hits him; only food brings health back
  h.hurt=1.3;h.vx=(h.x<from?-1:1)*230;S.shake=.2;S.stop=.05;stars(h.x,h.y-110);sfx.hurt();rumble(.8,220);
  h.dir=h.x<from?1:-1;h.busy=true;h.queue=false;S.combo=0;restart(h,'hit',1.2);
  if(h.hp<=0){h.hp=0;S.mode='over';restart(h,'sleep');sfx.lose();if(S.surv){survOver();return}setTimeout(()=>S.mode=='over'&&panel('Nap time!','Sir Clonk needs a lie-down. Score '+S.score+'. Continue from this fight with a new score.','Continue'),1300)}}
@@ -527,14 +527,14 @@ function bossStep(dt){const h=S.hero;for(const w of S.quakes){w.t+=dt;w.x+=w.dir
  const s=S.salad,e=S.foes.find(e=>e.kind==N);if(!s)return;if(!e||e.dead){S.salad=null;return}s.t+=dt;
  if(s.sent){const a=e.x+e.dir*70-s.x,b=e.y-s.y,c=225-s.z,d=Math.hypot(a,b,c)||1,v=Math.min(d,950*dt);s.x+=a/d*v;s.y+=b/d*v;s.z+=c/d*v;if(d<40){S.salad=null;e.hp=Math.max(1,e.hp-3);e.flash=.22;e.busy=true;restart(e,'poison');sfx.munch()}return}
  if(s.z>0){s.vz-=1100*dt;s.z=Math.max(0,s.z+s.vz*dt);if(!s.z){puff(s.x,s.y,4);sfx.bonk();float(s.x,s.y-90,'A salad?')}}else{s.x+=clamp(e.x-s.x,-1,1)*38*dt}}
-function win(){const h=S.hero;h.frog=0;S.mode='won';sfx.win();S.score+=1000;if(h.ride){dismount();S.horse.x-=200}h.busy=true;h.dir=1;restart(h,'victory');for(let i=0;i<8;i++)drop(['loot_coin','loot_gem'][i%2],h.x+rnd(-190,190),h.y+rnd(-60,60));say('Lunch is saved!',3.6);ahead(4);const run=S;setTimeout(()=>{if(S==run&&S.mode=='won'){S.mode='play';S.banner=null;S.curtain={t:0,to:4}}},4600)}
+function win(){const h=S.hero;beaten=true;try{localStorage.setItem('clonk-queen','beaten')}catch{}h.frog=0;S.mode='won';sfx.win();S.score+=1000;if(h.ride){dismount();S.horse.x-=200}h.busy=true;h.dir=1;restart(h,'victory');for(let i=0;i<8;i++)drop(['loot_coin','loot_gem'][i%2],h.x+rnd(-190,190),h.y+rnd(-60,60));say('Lunch is saved!',3.6);ahead(4);const run=S;setTimeout(()=>{if(S==run&&S.mode=='won'){S.mode='play';S.banner=null;S.curtain={t:0,to:4}}},4600)}
 // ---- the last stand: survive as long as you can ----
 // Everybody turns up in random order, more of them all the time, and now and then a boss. S.surv holds the clock and the count
 const CROWD=[G,B,K,V,W,U,HK,SN,RK,FZ,FK,...LAST],BOSSES=[[WB,'Big Wobbleton'],[BK,'Old Grumbark'],[N,'King Nom'],[CK,'Queen Victoria Sponge']],
  HUES={grubnik:['green','red','blue','gold'],blorp:['green','blue','pink','orange','purple'],bonyparte:['blue','red','green','purple'],baron:['brown','grey','white','plum'],gristle:['raspberry','teal','plum'],digby:['brown','blue','sand'],honk:['white','grey','black'],snail:['blue','rose','mint'],rocky:['milk','white','mint'],fizz:['cherry','lime','cola'],frank:['classic','hot','veggie'],bull:['brown','night','berry'],clank:['plum','gold','rust'],bomb:['coal','cherry','party'],hydra:['swamp','sea','dusk']},
  some=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n),AWAY=new Set(LITE?[...some([RK,FZ,FK,W],3),...some([K,V,U,HK,SN],2)]:[]), // a phone has no room for all the pictures: five of the older ones stay at home, others each time the game is opened
  pick=l=>l[Math.floor(Math.random()*l.length)],clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-let record=0;try{record=+localStorage.getItem('clonk-survival')||0}catch{}
+let record=0,beaten=false;try{record=+localStorage.getItem('clonk-survival')||0;beaten=localStorage.getItem('clonk-queen')=='beaten'}catch{} // beaten: the Queen, which puts Survival mode on the menu
 function warn(big,small,life,mid){S.warn={big,small,life,mid,t:0};sfx.alarm();rumble(.5,300)}
 // a fresh try: he starts with what he had when he came in
 function survive(){const h=S.hero;if(S.purse)h.hp=h.max;S.purse??={coins:Math.max(10,S.coins),fuel:S.fuel};Object.assign(S,{coins:S.purse.coins,fuel:S.purse.fuel,loot:[],spell:null,go:0,banner:null,stop:0,combo:0,shake:0});
@@ -1085,7 +1085,7 @@ function panel(t,m,b){$('by').hidden=true;$('surv').hidden=!(S.mode=='over'&&S.s
 // pick up again at the fight he lost, with full health and a fresh score
 function again(){const h=S.hero;if(S.surv){S.score=0;h.eaten=0;S.mode='play';goStage(4);play(h,'idle');$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur();return}S.foes=[];S.toms=[];S.soups=[];S.eggs=[];S.teas=[];S.trail=[];S.roots=[];S.acorns=[];S.feast=[];S.quakes=[];S.salad=null;S.lock=null;S.score=S.combo=0;Object.assign(h,{hp:h.max,z:0,vz:0,frog:0,eaten:0,hopping:false,busy:false,queue:false,hurt:2,vx:0});play(h,'idle');S.mode='play';$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur()}
 // n: 0 for the whole road, 3 for the banquet and what follows, 4 to go straight to the last stand
-function start(n=0){const b=$('go');if(LITE&&!have(n)){b.textContent='Loading…';ready=false;Promise.resolve(filling).catch(()=>{}).then(()=>fill(n)).then(()=>{ready=true;start(n)},()=>{ready=true;b.textContent='Try again'});return}reset();S.mode='play';S.go=3;if(n)goStage(n);ahead(n+1);$('panel').hidden=true;for(const k in keys)keys[k]=false;document.activeElement.blur()}
+function start(n=0){const b=$(n?'surv':'go');if(LITE&&!have(n)){b.textContent='Loading…';ready=false;Promise.resolve(filling).catch(()=>{}).then(()=>fill(n)).then(()=>{ready=true;start(n)},()=>{ready=true;b.textContent='Try again'});return}reset();S.mode='play';S.go=3;if(n)goStage(n);ahead(n+1);$('panel').hidden=true;for(const k in keys)keys[k]=false;document.activeElement.blur()}
 const MAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ShiftLeft:'run',ShiftRight:'run',Space:'hit',KeyJ:'hit',KeyZ:'hit',KeyX:'roll',KeyK:'roll'};
 let lastTap={k:'',t:0};
 addEventListener('keydown',e=>{const k=MAP[e.code];if(!k||!$('panel').hidden)return;e.preventDefault();if(e.repeat)return;keys[k]=true;if(k=='left'||k=='right'){S.dash=lastTap.k==k&&e.timeStamp-lastTap.t<260;lastTap={k,t:e.timeStamp}}});
@@ -1118,7 +1118,7 @@ if(LITE){document.body.classList.add('lite');
  const playing=()=>document.body.classList.toggle('playing',$('panel').hidden);new MutationObserver(playing).observe($('panel'),{attributes:true,attributeFilter:['hidden']});playing();
  addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})}
 $('go').addEventListener('click',()=>{if(!ready)return;SND.wake();S.mode=='pause'?resume():S.mode=='over'?again():start()});
-$('surv').addEventListener('click',()=>{if(!ready)return;SND.wake();start()});
+$('surv').addEventListener('click',()=>{if(!ready)return;SND.wake();start(S.surv?0:4)});
 for(const [k,n] of[['sound','Sound'],['music','Music']])$(k).addEventListener('click',()=>{const v=SND.on[k]=!SND.on[k];$(k).textContent=n+': '+(v?'on':'off');$(k).setAttribute('aria-pressed',v);$(k).blur();if(k=='sound')sfx.coin()});
 let ready=false,last=0;
 
@@ -1148,6 +1148,6 @@ function frame(t){requestAnimationFrame(frame);readPads(t);const dt=Math.min(.03
 reset();fit();
 const load=(to,n,dir)=>new Promise((ok,no)=>{const i=to[n]=new Image();i.onload=()=>i.decode().then(ok,ok);i.onerror=()=>no(new Error(n));i.src='assets/'+dir+n+(n.includes('_')||[RK,FZ,FK,...LAST].includes(n)?'.webp':'.png')});
 const fonts=Promise.race([Promise.all(["8px 'Press Start 2P'","800 28px 'Baloo 2'"].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
-Promise.all([fonts,...LITE?[fill(0)]:[...names,...COLORS].map(n=>load(img,n,'')),...(PIXEL?[...names,'blip']:[]).map(n=>load(imgP,n,'pixel/'))]).then(()=>{setStyle(PIXEL);ready=true;$('go').textContent='Start';$('go').focus();requestAnimationFrame(frame)},e=>{$('msg').textContent='Could not load '+e.message+'. Reload the page to try again.';$('go').hidden=true});
+Promise.all([fonts,...LITE?[fill(0)]:[...names,...COLORS].map(n=>load(img,n,'')),...(PIXEL?[...names,'blip']:[]).map(n=>load(imgP,n,'pixel/'))]).then(()=>{setStyle(PIXEL);ready=true;$('go').textContent='Start';$('surv').textContent='Survival mode';$('surv').hidden=!beaten;$('go').focus();requestAnimationFrame(frame)},e=>{$('msg').textContent='Could not load '+e.message+'. Reload the page to try again.';$('go').hidden=true});
 window.GAME={get VW(){return VW},fit,fill,have,needs,img,goStage,STAGES,WAVES,cast,setStyle,get S(){return S},step,draw,start,keys}; // for testing from the console
 }

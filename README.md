@@ -13,13 +13,13 @@ A cute brawler in the spirit of the arcade games of the 80s. It runs in the brow
 ## What is in it
 
 - Four stages, each with its own boss: the forest, the night forest, the cavern and the castle of cakes
-- **The Last Stand**, a survival mode where enemies and bosses arrive at random and a big clock counts how long you last
+- **The Last Stand**, a survival mode where enemies and bosses arrive at random and a big clock counts how long you last. It follows the Queen, and beating her also puts it on the menu
 - 15 kinds of enemies and 4 bosses, all with their own attacks and weak spots
 - Combos, rolls, and four spells paid for with gold coins: thunder, tornado, ghost army and dragon fire
 - Splinter the wooden horse, who comes back once you find his four wheels
 - Its own music and sound effects
 
-Sir Clonk can take six hits. Only food brings his health back.
+Sir Clonk can take four hits. Only food brings his health back.
 
 ## Controls
 
