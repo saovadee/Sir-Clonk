@@ -17,7 +17,7 @@ A cute brawler in the spirit of the arcade games of the 80s. It runs in the brow
 - 15 kinds of enemies and 4 bosses, all with their own attacks and weak spots
 - Combos, rolls, and four spells paid for with gold coins: thunder, tornado, ghost army and dragon fire
 - Splinter the wooden horse, who comes back for 15 seconds once you find his four wheels
-- A lance and a big mace, hidden in some of the chests: 30 seconds of stronger hits
+- A lance and a big mace, hidden in some of the chests and dropped by enemies in survival mode: 30 seconds of stronger hits
 - Its own music and sound effects
 
 Sir Clonk can take four hits. Only food brings his health back.

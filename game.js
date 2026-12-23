@@ -65,7 +65,7 @@ function arm(k){const h=S.hero;h.color=k;h.armT=HOLD;S.score+=200;sfx.wheel();st
 function disarm(){const h=S.hero;if(!h.color)return;puff(h.x+h.dir*60,h.y-60,5);h.color=null;h.armT=0;if(LITE)for(const w in ARMS){img['clonk_'+w]?.close?.();delete img['clonk_'+w]}}
 // phones unpack the drawings of a weapon only while it is in use
 function wield(k){const n='clonk_'+k;if(LITE&&!img[n])unpack(n).then(()=>{for(const w in ARMS)if(w!=S.hero.color){img['clonk_'+w]?.close?.();delete img['clonk_'+w]}}).catch(()=>{})}
-function treasure(c){if(Math.random()<LUCK){const k=Math.random()<.5?'lance':'mace';drop('loot_'+k,c.x,c.y+62);if(LITE)fetched('clonk_'+k).catch(()=>{})}}
+function treasure(c,p=LUCK,dy=62){if(Math.random()<p){const k=Math.random()<.5?'lance':'mace';drop('loot_'+k,c.x,c.y+dy);if(LITE)fetched('clonk_'+k).catch(()=>{})}}
 
 let S; // the whole game state
 const keys={},pad={x:0,y:0,run:false},joy={x:0,y:0,run:false,dash:false,dir:0,tap:0,tapDir:0,was:{},on:false};
@@ -555,7 +555,8 @@ function survOver(){const v=S.surv,t=v.t,best=t>record;if(best){record=t;try{loc
  setTimeout(()=>S.surv==v&&S.mode=='over'&&panel(best?'New record: '+clock(t):'You lasted '+clock(t),(v.kos==1?'1 enemy':v.kos+' enemies')+' and '+(v.bosses==1?'1 boss':v.bosses+' bosses')+' beaten. '+(best?'Nobody has stood here longer!':'The record is '+clock(record)+'.'),'Try again'),1300)}
 function survStep(dt){const v=S.surv,h=S.hero;if(S.warn&&(S.warn.t+=dt)>S.warn.life)S.warn=null;if(!v)return;
  // beaten: counted once, and bosses leave the ring after a bow
- for(const e of S.foes)if(e.dead){if(!e.counted){e.counted=true;if(big(e)){v.bosses++;drop('loot_drumstick',e.x-90,e.y+20);drop('loot_drumstick',e.x+90,e.y+20);coins(4,e.x,e.y+30);say(pick(['Boss down!','What a fight!','The crowd goes wild!']),2.4)}else v.kos++}
+ for(const e of S.foes)if(e.dead){if(!e.counted){e.counted=true;if(!h.color&&!S.loot.some(l=>!l.got&&ARMS[l.k.slice(5)]))treasure({x:clamp(e.x,S.cam+80,S.cam+VW-80),y:e.y},big(e)?.3:.05,30); // no chests here: the beaten drop weapons, one at a time
+   if(big(e)){v.bosses++;drop('loot_drumstick',e.x-90,e.y+20);drop('loot_drumstick',e.x+90,e.y+20);coins(4,e.x,e.y+30);say(pick(['Boss down!','What a fight!','The crowd goes wild!']),2.4)}else v.kos++}
   if(big(e)&&(e.bye=(e.bye||0)+dt)>4.5){puff(e.x,e.y-60,16);puff(e.x,e.y-160,12);e.remove=true}}
  for(const l of S.loot)if(l.t>22)l.got=true;
  if(S.mode!='play')return;
