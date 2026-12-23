@@ -2,6 +2,8 @@
 
 Created by **Adisorn Saovadee**
 
+**[Play the game](https://saovadee.github.io/Sir-Clonk/)** in your browser, on a computer or a phone.
+
 ![Sir Clonk in the arena with Bruno Bullhorn, The Triplets, Count Clank and Boomsley](docs/screenshot.jpg)
 
 Somebody stole lunch. Sir Clonk, a very small knight with a very big moustache, walks the Lunch Road to get it back.
