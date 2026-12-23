@@ -26,7 +26,7 @@ p{margin:.3em 0;font-size:max(13px,1.7cqw)}
 kbd{line-height:1.3;font:inherit;line-height:1.3;display:inline-block;background:#fff;border:2px solid #2a2142;border-radius:6px;padding:0 .4em}
 button{font:800 max(16px,2.2cqw)/1 'Baloo 2',sans-serif;color:#fff;background:#ee3b4b;border:max(3px,.4cqw) solid #2a2142;border-radius:1.4cqw;padding:.6em 1.3em;min-height:44px;cursor:pointer}
 button:focus-visible{outline:4px solid #fff;outline-offset:2px}
-#go,#four,#surv{margin-top:.5em}#surv{background:#5a4bb0}#four{background:#c2417c}
+#go,#surv{margin-top:.5em}#surv{background:#5a4bb0}
 #top{position:absolute;left:50%;top:1cqw;transform:translateX(-50%);display:flex;gap:.6cqw;white-space:nowrap}
 #top button{font-size:max(11px,1.3cqw);background:#2a2142aa;padding:.4em 1em;min-height:0;border-width:2px}
 #touch{display:none}
@@ -66,7 +66,7 @@ html:has(.lite){overflow:hidden}.lite{position:fixed;inset:0;width:100%}
 .lite #card{border-width:4px;border-radius:18px;padding:12px 22px;max-width:min(600px,94vw);max-height:calc(100vh - 64px);max-height:calc(var(--H,100dvh) - 64px);overflow:auto;touch-action:pan-y}
 .lite #card *{touch-action:pan-y}
 .lite h1{font-size:clamp(30px,9vmin,56px)}.lite p{font-size:14px}#card #by{font:200 clamp(15px,2cqw,22px)/1.2 'Outfit','Helvetica Neue',sans-serif;letter-spacing:.06em;margin:0 0 .7em}
-.lite #go,.lite #four,.lite #surv{font-size:20px;border-width:3px;border-radius:12px}
+.lite #go,.lite #surv{font-size:20px;border-width:3px;border-radius:12px}
 .lite #home{background:#fff6;border-radius:10px;padding:6px 10px;margin:.3em 0}
 #hand,#turn{display:none}.lite #keys{display:none}.lite #hand{display:block}
 @media(orientation:portrait){
@@ -90,7 +90,7 @@ html:has(.lite){overflow:hidden}.lite{position:fixed;inset:0;width:100%}
  <p id="keys"><kbd>Arrows</kbd> or <kbd>WASD</kbd> walk anywhere &nbsp; <kbd>Shift</kbd> run &nbsp; <kbd>Space</kbd> attack &nbsp; <kbd>X</kbd> roll &nbsp; <kbd>C</kbd> magic &nbsp; <kbd>P</kbd> pause</p>
  <p id="joy" hidden><b>Joypad ready!</b><br><kbd>Stick</kbd> or <kbd>D-pad</kbd> walk &nbsp; <kbd>A</kbd> attack &nbsp; <kbd>B</kbd> roll &nbsp; <kbd>Y</kbd> magic &nbsp; <kbd>R1</kbd> run &nbsp; <kbd>Start</kbd> pause</p>
  <p id="hand">Put your left thumb anywhere on the left and slide it: a little to walk, more to run. The buttons hit, roll and cast magic.</p><p id="home" hidden><b>For full screen on iPhone:</b> tap Share, then Add to Home Screen, and open Sir Clonk from its new icon.</p><p id="turn">Turn your phone sideways for a bigger picture.</p>
- <button id="go" type="button">Loading…</button> <button id="four" type="button" hidden>Stage 4</button> <button id="surv" type="button" hidden>Survival mode</button></div></div>
+ <button id="go" type="button">Loading…</button> <button id="surv" type="button" hidden>Play from stage 1</button></div></div>
 </div>
 <script src="assets/data.js"></script>
 <script src="assets/small.js"></script>

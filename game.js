@@ -1081,11 +1081,11 @@ function hud(VW){const h=S.hero;text('Sir Clonk',28,44,28);bar(28,54,300,h.hp/h.
   g.beginPath();[[0,-12],[52,-12],[52,-32],[96,0],[52,32],[52,12],[0,12]].forEach(([x,y])=>g.lineTo(VW-130+x,352+y));g.closePath();g.lineWidth=7;g.strokeStyle=INK;g.stroke();g.fillStyle='#ffc531';g.fill()}}
 
 // ---- menus and input ----
-function panel(t,m,b){$('by').hidden=true;$('four').hidden=true;$('surv').hidden=!(S.mode=='over'&&S.surv);$('surv').textContent='Play from stage 1';$('title').textContent=t;$('msg').textContent=m;$('go').textContent=b;$('panel').hidden=false;$('go').focus()}
+function panel(t,m,b){$('by').hidden=true;$('surv').hidden=!(S.mode=='over'&&S.surv);$('surv').textContent='Play from stage 1';$('title').textContent=t;$('msg').textContent=m;$('go').textContent=b;$('panel').hidden=false;$('go').focus()}
 // pick up again at the fight he lost, with full health and a fresh score
 function again(){const h=S.hero;if(S.surv){S.score=0;h.eaten=0;S.mode='play';goStage(4);play(h,'idle');$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur();return}S.foes=[];S.toms=[];S.soups=[];S.eggs=[];S.teas=[];S.trail=[];S.roots=[];S.acorns=[];S.feast=[];S.quakes=[];S.salad=null;S.lock=null;S.score=S.combo=0;Object.assign(h,{hp:h.max,z:0,vz:0,frog:0,eaten:0,hopping:false,busy:false,queue:false,hurt:2,vx:0});play(h,'idle');S.mode='play';$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur()}
 // n: 0 for the whole road, 3 for the banquet and what follows, 4 to go straight to the last stand
-function start(n=0){const b=$(n==4?'surv':n?'four':'go');if(LITE&&!have(n)){b.textContent='Loading…';ready=false;Promise.resolve(filling).catch(()=>{}).then(()=>fill(n)).then(()=>{ready=true;start(n)},()=>{ready=true;b.textContent='Try again'});return}reset();S.mode='play';S.go=3;if(n)goStage(n);ahead(n+1);$('panel').hidden=true;for(const k in keys)keys[k]=false;document.activeElement.blur()}
+function start(n=0){const b=$('go');if(LITE&&!have(n)){b.textContent='Loading…';ready=false;Promise.resolve(filling).catch(()=>{}).then(()=>fill(n)).then(()=>{ready=true;start(n)},()=>{ready=true;b.textContent='Try again'});return}reset();S.mode='play';S.go=3;if(n)goStage(n);ahead(n+1);$('panel').hidden=true;for(const k in keys)keys[k]=false;document.activeElement.blur()}
 const MAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ShiftLeft:'run',ShiftRight:'run',Space:'hit',KeyJ:'hit',KeyZ:'hit',KeyX:'roll',KeyK:'roll'};
 let lastTap={k:'',t:0};
 addEventListener('keydown',e=>{const k=MAP[e.code];if(!k||!$('panel').hidden)return;e.preventDefault();if(e.repeat)return;keys[k]=true;if(k=='left'||k=='right'){S.dash=lastTap.k==k&&e.timeStamp-lastTap.t<260;lastTap={k,t:e.timeStamp}}});
@@ -1109,7 +1109,7 @@ if(LITE){document.body.classList.add('lite');
  const el=document.documentElement,ask=el.requestFullscreen||el.webkitRequestFullscreen;if(ask&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){$('full').hidden=false;// phones go full screen, and sideways, by themselves on Start or Resume, unless the player has left full screen with the button
   const now=()=>document.fullscreenElement||document.webkitFullscreenElement,enter=async()=>{try{await ask.call(el)}catch{return}try{await screen.orientation?.lock?.('landscape')}catch{}};let no=false;
   $('full').addEventListener('click',()=>{$('full').blur();if(now()){no=true;(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{no=false;enter()}});
-  if(LITE)for(const b of['go','four','surv'])$(b).addEventListener('click',()=>{if(!no&&!now())enter()});for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>dispatchEvent(new Event('resize')))}
+  if(LITE)for(const b of['go','surv'])$(b).addEventListener('click',()=>{if(!no&&!now())enter()});for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>dispatchEvent(new Event('resize')))}
  // an iPhone gives web pages no full screen: only the Home Screen icon does
  else if(LITE&&/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches&&self===top)$('home').hidden=false;
  // bars slide in and out after a turn, and not every phone says when they are done
@@ -1118,8 +1118,7 @@ if(LITE){document.body.classList.add('lite');
  const playing=()=>document.body.classList.toggle('playing',$('panel').hidden);new MutationObserver(playing).observe($('panel'),{attributes:true,attributeFilter:['hidden']});playing();
  addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})}
 $('go').addEventListener('click',()=>{if(!ready)return;SND.wake();S.mode=='pause'?resume():S.mode=='over'?again():start()});
-$('four').addEventListener('click',()=>{if(!ready)return;SND.wake();start(3)});
-$('surv').addEventListener('click',()=>{if(!ready)return;SND.wake();start(S.surv?0:4)});
+$('surv').addEventListener('click',()=>{if(!ready)return;SND.wake();start()});
 for(const [k,n] of[['sound','Sound'],['music','Music']])$(k).addEventListener('click',()=>{const v=SND.on[k]=!SND.on[k];$(k).textContent=n+': '+(v?'on':'off');$(k).setAttribute('aria-pressed',v);$(k).blur();if(k=='sound')sfx.coin()});
 let ready=false,last=0;
 
@@ -1149,6 +1148,6 @@ function frame(t){requestAnimationFrame(frame);readPads(t);const dt=Math.min(.03
 reset();fit();
 const load=(to,n,dir)=>new Promise((ok,no)=>{const i=to[n]=new Image();i.onload=()=>i.decode().then(ok,ok);i.onerror=()=>no(new Error(n));i.src='assets/'+dir+n+(n.includes('_')||[RK,FZ,FK,...LAST].includes(n)?'.webp':'.png')});
 const fonts=Promise.race([Promise.all(["8px 'Press Start 2P'","800 28px 'Baloo 2'"].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
-Promise.all([fonts,...LITE?[fill(0)]:[...names,...COLORS].map(n=>load(img,n,'')),...(PIXEL?[...names,'blip']:[]).map(n=>load(imgP,n,'pixel/'))]).then(()=>{setStyle(PIXEL);ready=true;$('go').textContent='Start';$('surv').hidden=$('four').hidden=false;$('go').focus();requestAnimationFrame(frame)},e=>{$('msg').textContent='Could not load '+e.message+'. Reload the page to try again.';$('go').hidden=true});
+Promise.all([fonts,...LITE?[fill(0)]:[...names,...COLORS].map(n=>load(img,n,'')),...(PIXEL?[...names,'blip']:[]).map(n=>load(imgP,n,'pixel/'))]).then(()=>{setStyle(PIXEL);ready=true;$('go').textContent='Start';$('go').focus();requestAnimationFrame(frame)},e=>{$('msg').textContent='Could not load '+e.message+'. Reload the page to try again.';$('go').hidden=true});
 window.GAME={get VW(){return VW},fit,fill,have,needs,img,goStage,STAGES,WAVES,cast,setStyle,get S(){return S},step,draw,start,keys}; // for testing from the console
 }
