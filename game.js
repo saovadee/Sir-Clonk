@@ -57,9 +57,10 @@ const SPELLS=[{k:'thunder',cost:5},{k:'tornado',cost:10},{k:'ghosts',cost:15},{k
 const best=()=>SPELLS.findLastIndex(m=>S.coins>=m.cost);
 // single coins lying on the road: x, y
 const ROAD=[[760,330],[1950,580],[3080,360],[4950,560],[5750,600],[6900,330],[7800,560],[9150,560],[11200,350],[12450,570],[13500,340],[15050,520],[17180,340],[18420,580],[19700,340],[20950,570]];
+const TRIES=3; // continues in a whole game; none in the last stand
 const RIDE=15; // seconds in the saddle, in total
 // special weapons: the chance that a chest holds one, how long it lasts and how much harder it hits
-const ARMS={lance:"Jouster's lance!",mace:'Big mace!'},LUCK=.15,HOLD=30,MIGHT=1.5;
+const ARMS={lance:"Jouster's lance!",mace:'Big mace!'},LUCK=.25,HOLD=30,MIGHT=1.5;
 // the hero's colour is his weapon: drawActor then uses the sheet clonk_lance or clonk_mace
 function arm(k){const h=S.hero;h.color=k;h.armT=HOLD;S.score+=200;sfx.wheel();stars(h.x,h.y-120);float(h.x,h.y-215,ARMS[k]);wield(k)}
 function disarm(){const h=S.hero;if(!h.color)return;puff(h.x+h.dir*60,h.y-60,5);h.color=null;h.armT=0;if(LITE)for(const w in ARMS){img['clonk_'+w]?.close?.();delete img['clonk_'+w]}}
@@ -72,7 +73,7 @@ const keys={},pad={x:0,y:0,run:false},joy={x:0,y:0,run:false,dash:false,dir:0,ta
 const actor=(kind,x,y,o={})=>({kind,x,y,z:0,dir:1,anim:'idle',f:0,t:0,rate:1,vx:0,vy:0,vz:0,hp:3,hurt:0,flash:0,scale:1,...o});
 function reset(){S={mode:'title',time:0,cam:0,shake:0,stop:0,score:0,combo:0,comboT:0,wave:0,lock:null,go:0,foes:[],loot:[],fx:[],floats:[],
  hero:actor('clonk',240,470,{hp:4,max:4}),
- horse:{gone:true},wheels:0,fuel:RIDE,coins:0,spell:null,marks:[],toms:[],soups:[],stage:0,curtain:null,eggs:[],teas:[],trail:[],roots:[],acorns:[],feast:[],high:0,deep:0,quakes:[],salad:null,zone:-1,banner:null,surv:null,warn:null,
+ horse:{gone:true},wheels:0,fuel:RIDE,tries:TRIES,coins:0,spell:null,marks:[],toms:[],soups:[],stage:0,curtain:null,eggs:[],teas:[],trail:[],roots:[],acorns:[],feast:[],high:0,deep:0,quakes:[],salad:null,zone:-1,banner:null,surv:null,warn:null,
  chests:CHESTS.map(([x,y,type])=>({x,y,type,state:'chest_closed',t:0}))};
  for(const [x,y] of ROAD){const l={k:'loot_coin',x,y,z:0,vz:0,vx:0,t:rnd(0,3)};block(l);S.loot.push(l)}}
 
@@ -93,6 +94,9 @@ const coins=(n,x,y)=>{for(let i=0;i<n;i++)drop('loot_coin',x+rnd(-45,45),y+rnd(-
 
 // he can't be hurt while curled up; slipping through an attack earns a small bonus
 const rolling=h=>h.anim=='roll'&&!h.ride&&h.f<7;
+// nothing hits him in the middle of a roll, for about a quarter of a second, and only one hit is dodged that way (h.safe: until when that same hit stays harmless)
+const evading=h=>rolling(h)&&(h.dodged?S.time<h.safe:h.f>=1&&h.f<=5);
+function dodge(h){if(h.dodged)return;h.dodged=true;h.safe=S.time+.15;S.score+=25;float(h.x,h.y-190,'Dodged!');sfx.dodge()}
 const say=(s,t=2.6)=>{S.banner={s,t}};
 // he steps down and Splinter waits; the clock only runs while he is in the saddle
 function dismount(){const h=S.hero;h.ride=false;h.busy=false;h.ram=0;S.horse=actor('splinter',h.x,h.y,{dir:h.dir,anim:'roll',armed:false})}
@@ -105,11 +109,10 @@ function horseStep(dt){const o=S.horse,h=S.hero;if(o.gone)return;
  else if(o.anim=='wheelie'){tick(o,dt);if(o.done)play(o,'roll')}else{o.f=0;o.t=0}
  if(o.armed&&!o.come&&!h.ride&&!h.busy&&S.mode=='play'&&ax<48&&Math.abs(dy)<24){o.gone=true;Object.assign(h,{ride:true,frog:0,hopping:false,ram:0,f:0,t:0,rate:1,anim:'idle',x:o.x,y:o.y});float(h.x,h.y-250,'Giddy up!');sfx.neigh()}}
 function hurtHero(d,from){const h=S.hero;if(S.mode!='play'||h.ride||h.eaten>0||S.spell||!S.surv&&S.foes.some(k=>(k.kind==N||k.kind==CK)&&k.dead))return; // nothing hurts him once the king is beaten, on the horse, or while his magic is working
- if(rolling(h)){if(!h.dodged){h.dodged=true;S.score+=25;float(h.x,h.y-190,'Dodged!');sfx.dodge()}return}
- if(h.hurt>0)return;if(h.frog>0)unfrog();h.hp--; // four hits and he is down, whoever hits him; only food brings health back
+ if(h.hurt>0)return;if(evading(h)){dodge(h);return}if(h.frog>0)unfrog();h.hp--; // four hits and he is down, whoever hits him; only food brings health back
  h.hurt=1.3;h.vx=(h.x<from?-1:1)*230;S.shake=.2;S.stop=.05;stars(h.x,h.y-110);sfx.hurt();rumble(.8,220);
  h.dir=h.x<from?1:-1;h.busy=true;h.queue=false;S.combo=0;restart(h,'hit',1.2);
- if(h.hp<=0){h.hp=0;S.mode='over';restart(h,'sleep');sfx.lose();if(S.surv){survOver();return}setTimeout(()=>S.mode=='over'&&panel('Nap time!','Sir Clonk needs a lie-down. Score '+S.score+'. Continue from this fight with a new score.','Continue'),1300)}}
+ if(h.hp<=0){h.hp=0;S.mode='over';restart(h,'sleep');sfx.lose();if(S.surv){survOver();return}setTimeout(()=>S.mode=='over'&&(S.tries>0?panel('Nap time!','Sir Clonk needs a lie-down. Score '+S.score+'. Continue from this fight with a new score. '+(S.tries==1?'This is your last continue!':'You have '+S.tries+' continues left.'),'Continue'):panel('Game over','No continues left. Sir Clonk will have to order in. Score '+S.score+'.','Back to menu')),1300)}}
 // a: the move that landed (none for the horse's charge)
 function hurtFoe(e,d,dir,a){if(e.kind==N)return hurtKing(e,d,dir,a);if(e.kind==BK)return hurtBark(e,d,dir,a);if(e.kind==WB)return hurtWobble(e,d,dir,a);if(e.kind==CK)return hurtCake(e,d,dir,a);if(e.fly&&!a?.magic)return;if(e.dead||e.heap||e.splitting||(!a&&e.flash>0))return;
  if(e.kind==U){if(e.under){if(!a||!a.magic){if(a&&S.deep<3&&!(e.tip>S.time)){S.deep++;e.tip=S.time+3;float(e.x,e.y-110,'Too deep! Wait until he pops up!')}return}e.under=false} // magic digs him up
@@ -238,7 +241,7 @@ function batStep(e,dt,dx,dy,ax,ay,calm,free){const h=S.hero,go=(n,r=1)=>{e.busy=
 function tomStep(dt){const h=S.hero;for(const t of S.toms){t.t+=dt;const e=t.from;
   if(t.sent){const dx=e.x-t.x,dy=e.y-t.y,dz=e.z+60-t.z,d=Math.hypot(dx,dy,dz)||1,v=Math.min(d,1000*dt);t.x+=dx/d*v;t.y+=dy/d*v;t.z+=dz/d*v;if(d<45||t.t>4){t.gone=true;sfx.splat();if(!e.dead)hurtFoe(e,1,dx<0?-1:1,{push:260,lift:120})}continue}
   t.vz-=900*dt;t.z+=t.vz*dt;const under=Math.abs(h.x-t.x)<54&&Math.abs(h.y-t.y)<30;
-  if(t.z<=0||(under&&t.vz<0&&t.z<105&&!rolling(h)&&!h.ride)){t.gone=true;sfx.splat();if(under)hurtHero(1,t.x-h.dir);
+  if(t.z<=0||(under&&t.vz<0&&t.z<105&&!h.ride)){t.gone=true;sfx.splat();if(under)hurtHero(1,t.x-h.dir);
    S.marks.push({x:t.x,y:t.y,r:40,t:0,n:0,tom:true});for(let i=0;i<6;i++)S.fx.push({x:t.x,y:t.y-t.z,vx:rnd(-150,150),vy:rnd(-140,10),r:rnd(5,10),t:0,life:rnd(.25,.45),c:'#f2503b'})}}
  S.toms=S.toms.filter(t=>!t.gone)}
 // Granny Gristle: throws soup from far away, hits with the ladle up close, hides in her pot.
@@ -267,12 +270,12 @@ function witchStep(e,dt,dx,dy,ax,ay,calm,free){const h=S.hero,go=(n,r=1)=>{e.bus
 function soupStep(dt){const h=S.hero;for(const t of S.soups){t.t+=dt;const e=t.from;
   if(t.sent){const dx=e.x-t.x,dy=e.y-t.y,dz=130-t.z,d=Math.hypot(dx,dy,dz)||1,v=Math.min(d,1000*dt);t.x+=dx/d*v;t.y+=dy/d*v;t.z+=dz/d*v;if(d<50||t.t>5){t.gone=true;sfx.splat();if(!e.dead)hurtFoe(e,2,dx<0?-1:1,{push:200,heavy:1})}continue}
   t.vz-=1500*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;t.z+=t.vz*dt;
-  if(t.z<150&&t.vz<0&&Math.abs(h.x-t.x)<50&&Math.abs(h.y-t.y)<32){if(rolling(h))hurtHero(1,t.x);else if(frogify(t.x))t.gone=true}
+  if(t.z<150&&t.vz<0&&Math.abs(h.x-t.x)<50&&Math.abs(h.y-t.y)<32){if(evading(h)){hurtHero(1,t.x);t.gone=true}else if(frogify(t.x))t.gone=true}
   if(t.z<=0&&!t.gone){t.gone=true;sfx.splat();if(Math.abs(h.x-t.x)<85&&Math.abs(h.y-t.y)<36)frogify(t.x)}
   if(t.gone){S.marks.push({x:t.x,y:t.y,r:40,t:0,n:0,soup:t.color||'raspberry'});for(let i=0;i<7;i++)S.fx.push({x:t.x,y:t.y-t.z,vx:rnd(-150,150),vy:rnd(-140,10),r:rnd(5,10),t:0,life:rnd(.25,.45),c:SOUPC[t.color]||'#a4e04c'})}}
  S.soups=S.soups.filter(t=>!t.gone)}
 const SOUPC={teal:'#c58cf2',plum:'#ff9a3d'},FROG=4;
-function frogify(){const h=S.hero;if(S.mode!='play'||h.ride||S.spell||h.frog>0||h.hurt>0||h.dry>S.time||rolling(h))return false;
+function frogify(){const h=S.hero;if(S.mode!='play'||h.ride||S.spell||h.frog>0||h.hurt>0||h.dry>S.time||evading(h))return false;
  Object.assign(h,{frog:FROG,busy:false,queue:false,vx:0,cast:0,anim:'idle',f:0,t:0,hopping:false});S.combo=0;puff(h.x,h.y-60,14);stars(h.x,h.y-90);float(h.x,h.y-200,'Ribbit?!');sfx.poof();sfx.ribbit();rumble(.6,200);
  if(!S.frogged){S.frogged=true;say('Mash attack to turn back!',2.8)}return true}
 function unfrog(){const h=S.hero;h.frog=0;h.busy=false;h.hopping=false;h.z=0;h.dry=S.time+3.5;h.hurt=Math.max(h.hurt,.8);puff(h.x,h.y-70,14);sfx.poof();restart(h,'idle')}
@@ -333,7 +336,7 @@ function gooseStep(e,dt,dx,dy,ax,ay,calm,free){const h=S.hero,go=(n,r=1)=>{e.bus
   if(e.anim=='hiss')e.y+=clamp(dy,-1,1)*Math.min(70*dt,ay);
   tick(e,dt,f=>{
    if(e.anim=='honk'&&f==3){sfx.honk();S.shake=Math.max(S.shake,.14);float(e.x+e.dir*120,e.y-270,'HONK!');for(let i=0;i<3;i++)S.fx.push({x:e.x+e.dir*(90+i*30),y:e.y-128,vx:e.dir*430,vy:0,r:26+i*16,t:0,life:.42,honk:e.dir});
-    const fx=dx*e.dir;if(fx>-20&&fx<370&&ay<66&&!rolling(h)&&!h.ride&&!S.spell&&S.mode=='play'){h.vx=e.dir*1150;S.combo=0;if(!h.frog&&h.anim!='hit'){h.busy=false;h.queue=false;play(h,'idle')}rumble(.4,160)}}
+    const fx=dx*e.dir;if(fx>-20&&fx<370&&ay<66&&!evading(h)&&!h.ride&&!S.spell&&S.mode=='play'){h.vx=e.dir*1150;S.combo=0;if(!h.frog&&h.anim!='hit'){h.busy=false;h.queue=false;play(h,'idle')}rumble(.4,160)}}
    if(e.anim=='lay'&&f==3){S.eggs.push({x:e.x,y:clamp(e.y+3,TOP+5,BOTTOM),z:40,vz:0,t:0});sfx.lay()}});
   if(e.done){if(e.anim=='hiss'){go('charge');e.t2=0;return}e.busy=false;play(e,'idle')}
   return}
@@ -358,7 +361,7 @@ function snailStep(e,dt,dx,dy,ax,ay,calm,free){const h=S.hero,go=(n,r=1)=>{e.bus
  if(e.busy){e.t2=(e.t2||0)+dt;
   if(calm&&(e.anim=='spin'||e.anim=='flat')){go(e.anim=='spin'?'out':'getup');return}
   if(e.anim=='spin'){e.x+=e.dir*(e.t2<1.5?500:500*Math.max(.2,1-(e.t2-1.5)*2))*dt;e.y+=clamp(dy,-1,1)*Math.min(70*dt,ay);tick(e,dt);if(Math.random()<dt*14)puff(e.x-e.dir*50,e.y,1);if((e.hum=(e.hum||0)-dt)<0){e.hum=.2;sfx.clink()}
-   if(!e.struck&&ax<78&&ay<30&&h.z<70){e.struck=true;hurtHero(1,e.x);if(!rolling(h))e.t2=Math.max(e.t2,1.5)}
+   if(!e.struck&&ax<78&&ay<30&&h.z<70){e.struck=true;hurtHero(1,e.x);if(!evading(h))e.t2=Math.max(e.t2,1.5)}
    if(e.dir>0&&e.x>S.cam+VW-70||e.dir<0&&e.x<S.cam+70){if(!e.turned){e.turned=true;e.dir*=-1;e.struck=false;sfx.bonk();S.shake=Math.max(S.shake,.1);stars(e.x-e.dir*50,e.y-70)}else e.t2=9}
    if(e.t2>1.95){go('out');sfx.pot()}return}
   if(e.anim=='flat'){tick(e,dt);if((e.hold-=dt)<=0)go('getup');return}
@@ -419,7 +422,7 @@ function wobbleStep(e,dt){const h=S.hero,go=(n,r=1)=>{e.busy=true;e.t2=0;restart
   if(e.anim=='gulp'&&e.f<2){e.dir=dx<0?-1:1;e.y+=clamp(dy,-70*dt,70*dt)}
   tick(e,dt,f=>{
    if(e.anim=='gulp'){if(f==1)sfx.inhale();if(f==2)e.lunge=.12;if(f==3){sfx.munch();const fx=(h.x-e.x)*e.dir;
-     if(fx>-60&&fx<255&&Math.abs(h.y-e.y)<54&&h.z<60&&!h.ride&&!S.spell&&!(h.hurt>0)){if(rolling(h)){if(!h.dodged){h.dodged=true;S.score+=25;float(h.x,h.y-190,'Dodged!');sfx.dodge()}}
+     if(fx>-60&&fx<255&&Math.abs(h.y-e.y)<54&&h.z<60&&!h.ride&&!S.spell&&!(h.hurt>0)){if(evading(h))dodge(h);
       else{if(h.frog>0)unfrog();h.eaten=9;h.mash=0;h.busy=h.queue=false;h.z=h.vz=h.vx=0;S.combo=0;play(h,'idle');go('full');e.n=0;sfx.belly();float(e.x,e.y-440,'GULP!');rumble(.6,300)}}}}
    if(e.anim=='spit'&&f==1){const free=e.free;h.eaten=0;h.x=clamp(e.x+e.dir*190,S.cam+45,S.cam+VW-45);h.y=clamp(e.y+4,TOP+4,BOTTOM-2);h.z=60;h.vz=380;sfx.burp();if(free){h.hurt=1;h.vx=e.dir*520;float(h.x,h.y-210,'Yuck!')}else{h.hurt=0;h.z=0;hurtHero(e.rage?2:1,e.x);h.z=60;h.vx=e.dir*820}}});
   if(e.lunge>0){e.lunge-=dt;e.x=clamp(e.x+e.dir*420*dt,S.cam+120,S.cam+VW-120)}
@@ -481,7 +484,7 @@ function barkThings(dt){const h=S.hero;
   if(w.t>.62&&w.t<.85&&!w.hit&&Math.abs(h.x-w.x)<56&&Math.abs(h.y-w.y)<28&&h.z<40){w.hit=true;const hp=h.hp;hurtHero(1,w.x-h.dir);if(h.hp<hp)h.vz=560}}
  S.roots=S.roots.filter(w=>w.t<1.35);
  for(const n of S.acorns){n.t+=dt;const e=n.from;if(n.sent){if(e.dead){n.gone=true;continue}const a=e.x-n.x,b=e.y+1-n.y,c=190-n.z,l=Math.hypot(a,b,c)||1,v=Math.min(l,1050*dt);n.x+=a/l*v;n.y+=b/l*v;n.z+=c/l*v;if(l<50||n.t>3){n.gone=true;sfx.bonk();hurtBark(e,2,a<0?-1:1,{nut:1})}continue}
-  n.vz-=620*dt;n.z+=n.vz*dt;const under=Math.abs(h.x-n.x)<46&&Math.abs(h.y-n.y)<26;if(n.z<=0||under&&n.z<105&&!rolling(h)&&!h.ride){n.gone=true;sfx.acorn();puff(n.x,n.y-Math.max(0,n.z),4);if(under)hurtHero(1,n.x-h.dir)}}
+  n.vz-=620*dt;n.z+=n.vz*dt;const under=Math.abs(h.x-n.x)<46&&Math.abs(h.y-n.y)<26;if(n.z<=0||under&&n.z<105&&!h.ride){n.gone=true;sfx.acorn();puff(n.x,n.y-Math.max(0,n.z),4);if(under)hurtHero(1,n.x-h.dir)}}
  S.acorns=S.acorns.filter(n=>!n.gone)}
 // ---- King Nom, the boss ----
 const POINTS={thunder:3,tornado:6,ghosts:9,fire:12}; // the most health one spell can take from him
@@ -517,7 +520,7 @@ function kingStep(e,dt){const h=S.hero,go=(n,r=1)=>{e.busy=true;e.struck=false;r
    if(!h.ride&&!rolling(h)&&front>0){h.x-=e.dir*(e.rage?265:225)*dt;h.y+=clamp(e.y-h.y,-70*dt,70*dt)}
    for(const l of S.loot)if(l.t>.6){const a=mx-l.x,b=e.y-l.y,d=Math.hypot(a,b)||1,v=Math.min(d,330*dt);l.x+=a/d*v;l.y+=b/d*v;l.z=Math.max(l.z,(1-Math.min(1,d/400))*200);l.vz=0;if(d<30)chomp(e,l)}
    if(Math.random()<dt*26){const Y=e.y-rnd(120,330);S.fx.push({x:mx+e.dir*rnd(260,520),y:Y,vx:-e.dir*640,vy:(e.y-235-Y)*1.1,r:rnd(3,7),t:0,life:.5,c:'#fff'})}
-   if(front>-10&&front<118&&ay<46&&!rolling(h)&&bite(2)){h.vx=e.dir*1000;S.salad=null;go('chew');e.cool=.9}
+   if(front>-10&&front<118&&ay<46&&bite(2)){h.vx=e.dir*1000;S.salad=null;go('chew');e.cool=.9}
    else if(e.t2>(e.rage?2.6:3)){S.salad=null;go('chew');e.cool=.6}}
   if(e.done){const n=e.anim;e.busy=false;
    if(n=='rear'){go('charge');sfx.charge2()}else if(n=='breath'){go('inhale');e.t2=0;sfx.inhale();const s=dx<0?-1:1;S.salad={x:clamp(e.x+s*rnd(270,380),S.cam+90,S.cam+VW-90),y:clamp(e.y+(e.y>450?-1:1)*rnd(50,100),TOP+40,BOTTOM-20),z:420,vz:0,t:0}}
@@ -552,7 +555,7 @@ function survive(){const h=S.hero;if(S.purse)h.hp=h.max;S.purse??={coins:Math.ma
  if(h.ride)dismount();if(S.wheels>=4&&S.fuel>0){if(S.horse.gone)S.horse=actor('splinter',h.x-130,h.y,{armed:true})}else S.horse={gone:true};
  S.surv={t:0,intro:5.4,next:0,kos:0,bosses:0,boss:rnd(28,42),who:null,bag:[]};S.warn=null}
 function survOver(){const v=S.surv,t=v.t,best=t>record;if(best){record=t;try{localStorage.setItem('clonk-survival',t.toFixed(1))}catch{}}S.warn=null;
- setTimeout(()=>S.surv==v&&S.mode=='over'&&panel(best?'New record: '+clock(t):'You lasted '+clock(t),(v.kos==1?'1 enemy':v.kos+' enemies')+' and '+(v.bosses==1?'1 boss':v.bosses+' bosses')+' beaten. '+(best?'Nobody has stood here longer!':'The record is '+clock(record)+'.'),'Try again'),1300)}
+ setTimeout(()=>S.surv==v&&S.mode=='over'&&panel(best?'New record: '+clock(t):'You lasted '+clock(t),(v.kos==1?'1 enemy':v.kos+' enemies')+' and '+(v.bosses==1?'1 boss':v.bosses+' bosses')+' beaten. '+(best?'Nobody has stood here longer!':'The record is '+clock(record)+'.'),'Back to menu'),1300)}
 function survStep(dt){const v=S.surv,h=S.hero;if(S.warn&&(S.warn.t+=dt)>S.warn.life)S.warn=null;if(!v)return;
  // beaten: counted once, and bosses leave the ring after a bow
  for(const e of S.foes)if(e.dead){if(!e.counted){e.counted=true;if(!h.color&&!S.loot.some(l=>!l.got&&ARMS[l.k.slice(5)]))treasure({x:clamp(e.x,S.cam+80,S.cam+VW-80),y:e.y},big(e)?.3:.05,30); // no chests here: the beaten drop weapons, one at a time
@@ -595,15 +598,15 @@ function feastStep(dt){const h=S.hero;
   else if(t.k=='fire'){t.x+=t.dir*500*dt;if(near2(t,48,24))hurtHero(1,t.x-t.dir*20);if(t.x<S.cam-90||t.x>S.cam+VW+90||t.t>3)t.gone=true}
   else if(t.k=='bubble'){const a=h.x-t.x,b=h.y-t.y,d=Math.hypot(a,b)||1,v=145*dt;t.x+=a/d*Math.min(d,v);t.y+=b/d*Math.min(d,v*.8);t.z=58+12*Math.sin(t.t*4);if(t.t>4.2||near2(t,40,22)){if(t.t<=4.2)hurtHero(1,t.x-h.dir);t.k='pop';t.t=0;sfx.bloop()}}
   else if(t.k=='pop'){if(t.t>.18)t.gone=true}
-  else if(t.k=='wafer'){if(was<.75&&t.t>=.75){sfx.stab();puff(t.x,t.y,3);if(near2(t,46,26)&&!rolling(h))hurtHero(1,t.x-h.dir)}if(was<1.75&&t.t>=1.75){sfx.broken();puff(t.x,t.y-20,3)}if(t.t>2.1)t.gone=true}
+  else if(t.k=='wafer'){if(was<.75&&t.t>=.75){sfx.stab();puff(t.x,t.y,3);if(near2(t,46,26))hurtHero(1,t.x-h.dir)}if(was<1.75&&t.t>=1.75){sfx.broken();puff(t.x,t.y-20,3)}if(t.t>2.1)t.gone=true}
   else if(t.k=='crown'){t.x+=t.dir*760*dt;if(!t.hit&&near2(t,50,28)){t.hit=true;hurtHero(1,t.x-t.dir*20)}if(t.x<S.cam-90||t.x>S.cam+VW+90)t.gone=true}
   else if(t.k=='ice'||t.k=='drop'||t.k=='bomb'&&!t.down){t.vz-=980*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;t.z+=t.vz*dt;
-   if(t.k=='ice'&&t.vz<0&&t.z<100&&near2(t,44,26)&&!h.ride&&!rolling(h)){t.z=0;hurtHero(1,t.x-h.dir)}
+   if(t.k=='ice'&&t.vz<0&&t.z<100&&near2(t,44,26)&&!h.ride){t.z=0;hurtHero(1,t.x-h.dir)}
    if(t.z<=0){t.z=0;t.y=clamp(t.y,TOP+4,BOTTOM-3);if(t.k=='ice'){t.k='shards';t.t=0;sfx.clink()}else if(t.k=='drop'){t.k='puddle';t.t=0;sfx.splat()}else{t.down=true;t.t=0;sfx.bonk()}}}
   else if(t.k=='bomb'){if(t.t>1.15){t.k='boom';t.t=0;t.z=0;S.shake=Math.max(S.shake,.2);sfx.egg();sfx.splat();rumble(.5,140);if(near2(t,102,46))hurtHero(1,t.x);for(const f of [...S.foes])if(!big(f)&&!f.dead&&Math.abs(f.x-t.x)<105&&Math.abs(f.y-t.y)<48)hurtFoe(f,3,f.x<t.x?-1:1,{push:260,lift:300})}}
   else if(t.k=='shards'){if(t.t>.3)t.gone=true}else if(t.k=='boom'){if(t.t>.4)t.gone=true}
   else if(t.k=='puddle'){if(t.t<5&&S.mode=='play'&&!h.slip&&!h.busy&&!h.ride&&!(h.frog>0)&&h.anim=='run'&&near2(t,50,15,1)){h.slip=1.8;h.busy=true;h.queue=false;h.vx=h.dir*620;restart(h,'hit',.9);sfx.skid();float(h.x,h.y-210,'Mustard!')}if(t.t>5.6)t.gone=true}
-  else if(t.k=='flame'){if(was<.6&&t.t>=.6){sfx.flap();if(near2(t,44,24)&&!rolling(h))hurtHero(1,t.x-h.dir)}else if(t.t>.6&&t.t<1.7&&near2(t,32,14,30)&&!rolling(h))hurtHero(1,t.x-h.dir);if(t.t>1.9)t.gone=true}}
+  else if(t.k=='flame'){if(was<.6&&t.t>=.6){sfx.flap();if(near2(t,44,24))hurtHero(1,t.x-h.dir)}else if(t.t>.6&&t.t<1.7&&near2(t,32,14,30))hurtHero(1,t.x-h.dir);if(t.t>1.9)t.gone=true}}
  S.feast=S.feast.filter(t=>!t.gone)}
 // what a blow does to the three of them, once it has been counted
 function feastHit(e,dir,a){const heavy=!!a?.heavy;e.dir=-dir;e.bite=null;e.fly=false;e.snack=null;
@@ -946,7 +949,7 @@ function setStyle(p){PX=p;Q=p?ARTP.q:1;pic=p?imgP:img;cv.width=VW/Q;cv.height=VH
 function spr(k,x,y,s=1,a=1){const p=art().props[k];if(PX){s=Math.max(1,Math.round(s));x=snap(x);y=snap(y)}g.globalAlpha=a;g.drawImage(pic.props,p[0],p[1],Math.round(p[2]/Q),Math.round(p[3]/Q),x-p[4]*s,y-p[5]*s,p[2]*s,p[3]*s);g.globalAlpha=1}
 function drawActor(a){const small=PX&&a.scale<1,n=small?'blip':sheetOf(a),A=art().actors[n],m=info(a),f=Math.min(a.f,m.ms.length-1),k=small?1:a.scale,N=art().frame;if(a.kind=='clonk'&&a.hurt>0&&S.mode=='play'&&!a.busy&&Math.floor(S.time*14)%2)return;
  const gone=a.dead&&a.gone>.8;if(PX&&gone&&Math.floor(S.time*16)%2)return; // pixel style blinks away, smooth style fades
- g.save();g.translate(snap(a.x-S.cam),snap(a.y-(a.z||0)));g.scale(a.dir*k,k);if(gone&&!PX)g.globalAlpha=Math.max(0,1-(a.gone-.8)/.8);if(a.wob>0)g.rotate(Math.sin(S.time*60)*.12);if(a.rot){g.translate(0,-62);g.rotate(a.rot);g.translate(0,62)}if(a.zap>0)g.filter=beat()%2?'brightness(0)':'brightness(0) invert(1)';else if(a.flash>.14)g.filter='brightness(1.9)';else if(a.soot>0)g.filter=`brightness(${1-.62*Math.min(1,a.soot)}) saturate(${1-.7*Math.min(1,a.soot)})`;const H=a.fly?270:N;g.drawImage(!PX&&pic[n+'_'+a.color]||pic[n],f*N,m.row*N,N,H,-A.ax,-A.ay,F,H*F/N);g.restore()}
+ g.save();g.translate(snap(a.x-S.cam),snap(a.y-(a.z||0)));g.scale(a.dir*k,k);if(a.kind=='clonk'&&evading(a))g.globalAlpha=.55;if(gone&&!PX)g.globalAlpha=Math.max(0,1-(a.gone-.8)/.8);if(a.wob>0)g.rotate(Math.sin(S.time*60)*.12);if(a.rot){g.translate(0,-62);g.rotate(a.rot);g.translate(0,62)}if(a.zap>0)g.filter=beat()%2?'brightness(0)':'brightness(0) invert(1)';else if(a.flash>.14)g.filter='brightness(1.9)';else if(a.soot>0)g.filter=`brightness(${1-.62*Math.min(1,a.soot)}) saturate(${1-.7*Math.min(1,a.soot)})`;const H=a.fly?270:N;g.drawImage(!PX&&pic[n+'_'+a.color]||pic[n],f*N,m.row*N,N,H,-A.ax,-A.ay,F,H*F/N);g.restore()}
 const art2=(k,i,x,y,s=1,a=1,rot=0)=>{const m=SPELLART[k],[sx,sy]=m.at[i%m.at.length];g.save();g.globalAlpha=a;g.translate(x,y);if(rot)g.rotate(rot);g.scale(s,s);g.drawImage(img.spells,sx,sy,m.w,m.h,-m.ox,-m.oy,m.w,m.h);g.restore()};
 // magic is drawn "on twos": it changes 12 times a second, like a hand-drawn cartoon, not 60
 const beat=()=>Math.floor(S.time*12);
@@ -1095,9 +1098,13 @@ function hud(VW){const h=S.hero;text('Sir Clonk',28,44,28);bar(28,54,300,h.hp/h.
   g.beginPath();[[0,-12],[52,-12],[52,-32],[96,0],[52,32],[52,12],[0,12]].forEach(([x,y])=>g.lineTo(VW-130+x,352+y));g.closePath();g.lineWidth=7;g.strokeStyle=INK;g.stroke();g.fillStyle='#ffc531';g.fill()}}
 
 // ---- menus and input ----
-function panel(t,m,b){$('by').hidden=true;$('surv').hidden=!(S.mode=='over'&&S.surv);$('surv').textContent='Play from stage 1';$('title').textContent=t;$('msg').textContent=m;$('go').textContent=b;$('panel').hidden=false;$('go').focus()}
+function panel(t,m,b){$('by').hidden=true;$('surv').hidden=true;$('title').textContent=t;$('msg').textContent=m;$('go').textContent=b;$('panel').hidden=false;$('go').focus()}
 // pick up again at the fight he lost, with full health and a fresh score
-function again(){const h=S.hero;if(S.surv){disarm();S.score=0;h.eaten=0;S.mode='play';goStage(4);play(h,'idle');$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur();return}S.foes=[];S.toms=[];S.soups=[];S.eggs=[];S.teas=[];S.trail=[];S.roots=[];S.acorns=[];S.feast=[];S.quakes=[];S.salad=null;S.lock=null;S.score=S.combo=0;Object.assign(h,{hp:h.max,z:0,vz:0,frog:0,eaten:0,hopping:false,busy:false,queue:false,hurt:2,vx:0});play(h,'idle');S.mode='play';$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur()}
+// the first card again, for a new game
+const HELLO=$('msg').textContent;
+function front(){$('title').textContent='Sir Clonk';$('msg').textContent=HELLO;$('by').hidden=false;$('go').textContent='Start';$('surv').textContent='Survival mode';$('surv').hidden=!beaten;$('panel').hidden=false;$('go').focus()}
+function menu(){disarm();if(LITE&&!have(0)){$('go').textContent='Loading…';ready=false;Promise.resolve(filling).catch(()=>{}).then(()=>fill(0)).then(()=>{ready=true;menu()},()=>{ready=true;$('go').textContent='Try again'});return}reset();front()}
+function again(){const h=S.hero;if(S.surv||S.tries<1){menu();return}S.tries--;S.foes=[];S.toms=[];S.soups=[];S.eggs=[];S.teas=[];S.trail=[];S.roots=[];S.acorns=[];S.feast=[];S.quakes=[];S.salad=null;S.lock=null;S.score=S.combo=0;Object.assign(h,{hp:h.max,z:0,vz:0,frog:0,eaten:0,hopping:false,busy:false,queue:false,hurt:2,vx:0});play(h,'idle');S.mode='play';$('panel').hidden=true;for(const k in keys)keys[k]=false;$('go').blur()}
 // n: 0 for the whole road, 3 for the banquet and what follows, 4 to go straight to the last stand
 function start(n=0){const b=$(n?'surv':'go');if(LITE&&!have(n)){b.textContent='Loading…';ready=false;Promise.resolve(filling).catch(()=>{}).then(()=>fill(n)).then(()=>{ready=true;start(n)},()=>{ready=true;b.textContent='Try again'});return}reset();S.mode='play';S.go=3;if(n)goStage(n);ahead(n+1);$('panel').hidden=true;for(const k in keys)keys[k]=false;document.activeElement.blur()}
 const MAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ShiftLeft:'run',ShiftRight:'run',Space:'hit',KeyJ:'hit',KeyZ:'hit',KeyX:'roll',KeyK:'roll'};
@@ -1132,7 +1139,7 @@ if(LITE){document.body.classList.add('lite');
  const playing=()=>document.body.classList.toggle('playing',$('panel').hidden);new MutationObserver(playing).observe($('panel'),{attributes:true,attributeFilter:['hidden']});playing();
  addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})}
 $('go').addEventListener('click',()=>{if(!ready)return;SND.wake();S.mode=='pause'?resume():S.mode=='over'?again():start()});
-$('surv').addEventListener('click',()=>{if(!ready)return;SND.wake();start(S.surv?0:4)});
+$('surv').addEventListener('click',()=>{if(!ready)return;SND.wake();start(4)});
 for(const [k,n] of[['sound','Sound'],['music','Music']])$(k).addEventListener('click',()=>{const v=SND.on[k]=!SND.on[k];$(k).textContent=n+': '+(v?'on':'off');$(k).setAttribute('aria-pressed',v);$(k).blur();if(k=='sound')sfx.coin()});
 let ready=false,last=0;
 

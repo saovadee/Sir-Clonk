@@ -20,7 +20,7 @@ A cute brawler in the spirit of the arcade games of the 80s. It runs in the brow
 - A lance and a big mace, hidden in some of the chests and dropped by enemies in survival mode: 30 seconds of stronger hits
 - Its own music and sound effects
 
-Sir Clonk can take four hits. Only food brings his health back.
+Sir Clonk can take four hits. Only food brings his health back. You get three continues for the whole game, and none in survival mode.
 
 ## Controls
 
@@ -29,7 +29,7 @@ Sir Clonk can take four hits. Only food brings his health back.
 | Walk | Arrows or WASD |
 | Run | Shift |
 | Attack | Space (three times for a combo) |
-| Roll | X (attack during a roll to spin) |
+| Roll | X (attack during a roll to spin; the middle of a roll dodges one hit) |
 | Magic | C |
 | Pause | P |
 
